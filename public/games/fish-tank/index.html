@@ -221,7 +221,9 @@ function happy(){
   const clean=clamp(100-S.dirt-S.algae.length*3,0,100);
   const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+S.gems.reduce((a,g)=>a+GEMS[g].h,0);
   const hungry=S.fish.length&&!sleepy()?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
-  return {v:clamp(clean*.6+bonus+10+(S.joy||0)-(hungry>0?5:0)-hungry*35,0,100),clean,hungry};
+  // lights that match the time of day (off at night, on in the day) make fish happier
+  const lightsOk=isNight()?!S.lights:S.lights;
+  return {v:clamp(clean*.6+bonus+10+(S.joy||0)+(lightsOk?8:-5)-(hungry>0?5:0)-hungry*35,0,100),clean,hungry,lightsOk};
 }
 
 /* ---------- canvas ---------- */
@@ -526,7 +528,7 @@ function ui(){
   if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
   else{$('#lvlbar').style.width='100%';$('#lvltxt').textContent='Top level! All fish unlocked'}
   const h=happy();$('#hp').textContent=Math.round(h.v)+'%';$('#hpbar').style.width=h.v+'%';
-  $('#hpwhy').textContent=sleepy()&&h.clean>=55?'Shh... the fish are sleeping':h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
+  $('#hpwhy').textContent=!h.lightsOk?(isNight()?"It's night! Turn off the lights":"It's daytime! Turn on the lights"):sleepy()&&h.clean>=55?'Shh... the fish are sleeping':h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
@@ -631,7 +633,10 @@ function onClick(e){
 document.addEventListener('click',onClick);
 $('#feed').addEventListener('click',()=>feed(false));
 $('#clean').addEventListener('click',()=>clean(false));
-$('#lights').addEventListener('click',()=>{S.lights=!S.lights;ui()});
+$('#lights').addEventListener('click',()=>{S.lights=!S.lights;
+  if(isNight()?!S.lights:S.lights){toast(S.lights?'Good morning! The fish love the sunshine.':'Lights out for bedtime! The fish feel cozy.');
+    for(let i=0;i<8;i++){const f=S.fish[Math.floor(R()*S.fish.length)];if(f)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.04,vy:-.03-R()*.02,life:1.5,type:'heart'})}}
+  ui()});
 let lastTap={t:0,x:0,y:0};
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W,y=(e.clientY-r.top)/H,k=W/800;
