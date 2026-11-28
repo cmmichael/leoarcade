@@ -163,7 +163,7 @@ const $=s=>document.querySelector(s);
 const SDI='<svg class="ico"><use href="#i-sd"/></svg>',PI_='<svg class="ico"><use href="#pearl"/></svg>';
 
 const SP={
-  snail:{n:'Sea Snail',l:1,buy:5,sell:12,grow:35,size:13,spd:.02,sw:'crawl',note:'Super cheap! Crawls on the glass eating algae.'},
+  snail:{n:'Sea Snail',l:1,buy:5,sell:12,grow:35,size:13,spd:.02,sw:'crawl',note:"Super cheap! Eats algae on the glass. Doesn't count toward your tank size."},
   shrimp:{n:'Shrimp',l:1,buy:10,sell:25,grow:40,size:12,spd:.035,sw:'bottom',note:'Eats food that falls to the bottom!'},
   guppy:{n:'Guppy',l:1,buy:15,sell:38,grow:50,size:14,spd:.09},
   molly:{n:'Molly',l:1,buy:25,sell:60,grow:60,size:17,spd:.07},
@@ -192,7 +192,10 @@ const GEMS={
   emerald:{n:'Emerald',sd:5000,pe:3,me:1,h:9,max:3},
   moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:3}
 };
-const CAP=[10,25,50];
+const CAP=[10,25,50],SNAIL_MAX=30;
+// sea snails don't count toward the tank size; they have their own limit
+const nFish=()=>S.fish.filter(f=>f.sp!=='snail').length,nSnail=()=>S.fish.length-nFish();
+const roomFor=sp=>sp==='snail'?nSnail()<SNAIL_MAX:nFish()<CAP[S.ex.tank];
 
 /* ---------- state ---------- */
 const KEY='leo-fishtank-v1';
@@ -418,7 +421,7 @@ function update(dt){
 function breed(hp){
   const cap=CAP[S.ex.tank];
   for(const sp of Object.keys(SP)){
-    if(S.fish.length>=cap)return;
+    if(!roomFor(sp))continue;
     const ad=S.fish.filter(f=>f.sp===sp&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
     if(R()>(hp/100)**2*.55)continue;
     const trio=[0,1,2].map(r=>ad.find(f=>f.r===r));
@@ -518,13 +521,13 @@ function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;now+=dt;update(dt
   saveT+=dt;if(saveT>3){saveT=0;save()}uiT+=dt;if(uiT>.25){uiT=0;ui()}requestAnimationFrame(loop)}
 
 /* ---------- UI ---------- */
-let tab='fish',shopDirty=true,lastSig='',holdShop=0;
+let tab='fish',shopDirty=true,lastSig='',holdShop=-1e9;
 // don't redraw the shop while a finger or mouse is pressing a button, so taps are never lost
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.shop'))holdShop=performance.now()});
-for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>holdShop=0,80));
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>holdShop=-1e9,80));
 function ui(){
   $('#sd').textContent=fmt(S.sd);$('#pearls').textContent=fmt(S.pearls);
-  {const n=S.fish.length,cp=CAP[S.ex.tank],full=n>=cp;$('#fishN').textContent=`${n}/${cp}`;$('#fishT').textContent=full?'tank is full!':'fish in tank';$('#fishStat').classList.toggle('isfull',full)}$('#lvl').textContent=S.level;
+  {const n=nFish(),sn=nSnail(),cp=CAP[S.ex.tank],full=n>=cp;$('#fishN').textContent=`${n}/${cp}`;$('#fishT').textContent=full?'tank is full!':sn?`fish (+${sn} snail${sn>1?'s':''})`:'fish in tank';$('#fishStat').classList.toggle('isfull',full)}$('#lvl').textContent=S.level;
   if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
   else{$('#lvlbar').style.width='100%';$('#lvltxt').textContent='Top level! All fish unlocked'}
   const h=happy();$('#hp').textContent=Math.round(h.v)+'%';$('#hpbar').style.width=h.v+'%';
@@ -542,10 +545,10 @@ function renderShop(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   let h='';
   if(tab==='fish'){
-    const full=S.fish.length>=cap();
-    h=(full?`<p class="full"><b>Your tank is full! (${S.fish.length}/${cap()} fish)</b><br>Sell some grown fish in <button class="link" data-tab="mine">My Fish</button> or buy a Bigger Tank in <button class="link" data-tab="extras">Extras</button> to make room.</p>`:'')+`<p class="note">Buy baby fish, wait until they're 100% grown, then sell them for more. Tank: <b>${S.fish.length}/${cap()}</b> fish</p><div class="cards">`+
+    const full=nFish()>=cap();
+    h=(full?`<p class="full"><b>Your tank is full! (${nFish()}/${cap()} fish)</b><br>Sell some grown fish in <button class="link" data-tab="mine">My Fish</button> or buy a Bigger Tank in <button class="link" data-tab="extras">Extras</button> to make room.</p>`:'')+`<p class="note">Buy baby fish, wait until they're 100% grown, then sell them for more. Tank: <b>${nFish()}/${cap()}</b> fish. Sea snails don't count (you can have up to ${SNAIL_MAX}).</p><div class="cards">`+
     Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l} (${fmt(LV[s.l-1])} sand dollars)`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
-      <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||full?'disabled':''}>${lock?'Locked':full?'Tank full':SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
+      <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||!roomFor(k)?'disabled':''}>${lock?'Locked':!roomFor(k)?(k==='snail'?'Snail max':'Tank full'):SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
     h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
     Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?S.mer.length:S.ex[k],max=own>=e.max,p=Array.isArray(e.p)?e.p[Math.min(own,e.p.length-1)]:e.p;
@@ -619,7 +622,7 @@ function onClick(e){
   if(d.tab){tab=d.tab;resetArm=false;shopDirty=true;ui();return}
   if(d.close!==undefined){sel=null;$('#info').hidden=true;return}
   if(d.sell){sell(+d.sell);ui();return}
-  if(d.buy){const s=SP[d.buy];if(S.fish.length>=cap()){toast('Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const f=newFish(d.buy,0,.2+R()*.6,.08);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`)}
+  if(d.buy){const s=SP[d.buy];if(!roomFor(d.buy)){toast(d.buy==='snail'?`You have the most snails you can have (${SNAIL_MAX})!`:'Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const f=newFish(d.buy,0,.2+R()*.6,.08);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`)}
   else if(d.ex&&!d.gem){const k=d.ex,e_=EX[k];
     if(k==='mermaid'){if(S.mer.length>=4||S.sd<25)return;S.sd-=25;S.mer.push({t:0,ph:R()*6});toast('A mermaid moved in! Tap her when she has a pearl.')}
     else{const own=S.ex[k];if(own>=e_.max)return;const p=Array.isArray(e_.p)?e_.p[own]:e_.p;if(S.sd<p)return;S.sd-=p;S.ex[k]++;toast(`You bought: ${e_.n.replace(/"/g,'')}!`)}}
