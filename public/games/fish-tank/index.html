@@ -50,6 +50,7 @@ h1 span{color:#ffd166}
 .ctrls button{flex:1 1 120px;font-size:19px;font-weight:800;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px}
 .ctrls button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 #feed{background:#f08c2e}#clean{background:var(--teal)}#lights{background:#3d4a8f}
+.tip{margin:8px 2px 0;font-size:14px;color:#bfe3f5}
 .auto{font-size:13px;font-weight:700;background:rgba(255,255,255,.25);border-radius:8px;padding:0 6px}
 .shop{background:var(--sand);color:var(--ink);border-radius:22px;padding:12px;box-shadow:0 14px 30px rgba(0,0,0,.4);border:4px solid var(--sand2)}
 .shop h2{margin:0 0 6px;font-size:26px;line-height:1.1}
@@ -118,6 +119,7 @@ h1 span{color:#ffd166}
         <button id="clean">Clean tank <span class="auto" id="cleanAuto" hidden>auto</span></button>
         <button id="lights">Lights off</button>
       </div>
+      <p class="tip">Tip: double-tap the water to drop food right there. Tap algae to send a pleco.</p>
     </section>
     <aside class="shop">
       <h2>Fish Shop</h2>
@@ -141,7 +143,7 @@ const $=s=>document.querySelector(s);
 const SDI='<svg class="ico"><use href="#i-sd"/></svg>',PI_='<svg class="ico"><use href="#pearl"/></svg>';
 
 const SP={
-  shrimp:{n:'Shrimp',l:1,buy:10,sell:25,grow:40,size:12,spd:.035,sw:'bottom'},
+  shrimp:{n:'Shrimp',l:1,buy:10,sell:25,grow:40,size:12,spd:.035,sw:'bottom',note:'Eats food that falls to the bottom!'},
   guppy:{n:'Guppy',l:1,buy:15,sell:38,grow:50,size:14,spd:.09},
   molly:{n:'Molly',l:1,buy:25,sell:60,grow:60,size:17,spd:.07},
   goldfish:{n:'Goldfish',l:1,buy:40,sell:100,grow:75,size:20,spd:.055},
@@ -304,14 +306,17 @@ const isNight=()=>{const m=S.time%1440;return m>=1200||m<360};
 // fish sleep in the middle of the night (10 PM - 5 AM) and don't want to eat
 function sleepy(){const m=S.time%1440;return m>=1320||m<300}
 let OFF=false,awayLv=false;
-function feed(auto){
+function feed(auto,dropX,dropY){
   if(!S.fish.length){toast('Buy some fish first!');return}
-  if(sleepy()){if(auto)return;S.dirt=clamp(S.dirt+4,0,100);for(let i=0;i<8;i++)pellets.push({x:.3+R()*.4,y:.05,vy:.06,life:6});
-    toast("Shh! The fish are sleeping. They don't want to eat in the middle of the night.");return}
-  const quick=now-lastFeed<6;S.dirt=clamp(S.dirt+(auto?2:quick?9:2),0,100);lastFeed=now;
-  S.fish.forEach(f=>f.hunger=Math.max(0,f.hunger-55));
-  const fx=auto?.08:.3+R()*.4;for(let i=0;i<12;i++)pellets.push({x:fx+(R()-.5)*(auto?.03:.3),y:.04+R()*.03,vy:.05+R()*.04,life:9});
-  if(quick&&!auto&&now-feedWarn>8){feedWarn=now;toast('Lots of food! The water is getting dirty...')}
+  const sl=sleepy();if(sl&&auto)return;
+  const quick=now-lastFeed<6;S.dirt=clamp(S.dirt+(auto?1:quick?5:1),0,100);lastFeed=now;
+  if(OFF){if(!sl)S.fish.forEach(f=>f.hunger=Math.max(0,f.hunger-55));return}
+  const fx=dropX??(auto?.08:.25+R()*.5),fy=dropY??.04,n=clamp(S.fish.length*4,12,40);
+  for(let i=0;i<n;i++)pellets.push({x:clamp(fx+(R()-.5)*(auto?.04:.12),.04,.96),y:clamp(fy+(R()-.5)*.03,.03,.82),vy:.05+R()*.04,life:25});
+  // jellyfish and starfish are too slow to chase food, so they catch what drifts by
+  if(!sl)S.fish.forEach(f=>{if(f.sp==='jelly'||f.sp==='star')f.hunger=Math.max(0,f.hunger-55)});
+  if(sl&&!auto)toast("Shh! The fish are sleeping. They don't want to eat in the middle of the night.");
+  else if(quick&&!auto&&now-feedWarn>8){feedWarn=now;toast('Lots of food! Uneaten food makes the water dirty...')}
 }
 function clean(auto){if(cleaning)return;cleaning={t:0,auto}}
 function toast(msg){if(OFF)return;const t=document.createElement('div');t.className='toast';t.textContent=msg;const box=$('#toasts');box.appendChild(t);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>t.remove(),3200)}
@@ -341,10 +346,18 @@ function update(dt){
     }
     let dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy);
     if(f.sp==='jelly'){f.y+=Math.sin(now*1.2+f.ph)*dt*.01}
-    if(d<.012){if(f.mode==='go'){f.mode='eat';continue}if(R()<dt*2)pickT(f)}
-    else{const v=Math.min(d,sp.spd*dt*(f.mode==='go'?2.6:sleepy()?.35:1)*(f.sp==='star'?1:.8+.4*Math.sin(now+f.ph)));f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>.004)f.dir=dx>0?1:-1}
+    // swim to food: fish catch it as it falls, shrimp also eat food on the bottom
+    let food=null;
+    if(!OFF&&!sleepy()&&f.mode==='swim'&&f.hunger>10&&pellets.length&&f.sp!=='jelly'&&f.sp!=='star'){
+      let bd=1e9;for(const p of pellets){if(p.eaten||(p.y>=.86&&f.sp!=='shrimp'))continue;const q=Math.hypot(p.x-f.x,p.y-f.y);if(q<bd){bd=q;food=p}}
+      if(food){f.chase=1;f.tx=food.x;f.ty=food.y>=.86?.835:food.y;
+        if(bd<.035+sp.size/800){food.eaten=true;f.hunger=Math.max(0,f.hunger-18)}}
+    }
+    if(!food&&f.chase){f.chase=0;pickT(f)}
+    dx=f.tx-f.x;dy=f.ty-f.y;d=Math.hypot(dx,dy);
+    if(d<.012){if(f.mode==='go'){f.mode='eat';continue}if(!f.chase&&R()<dt*2)pickT(f)}
+    else{const v=Math.min(d,sp.spd*dt*(f.mode==='go'?2.6:f.chase?2.2:sleepy()?.35:1)*(f.sp==='star'?1:.8+.4*Math.sin(now+f.ph)));f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>.004)f.dir=dx>0?1:-1}
     // chase pellets
-    if(f.hunger<60)for(const p of pellets){if(Math.abs(p.x-f.x)<.04&&Math.abs(p.y-f.y)<.05){p.life=0;break}}
     if(f.r===3&&R()<dt*2.5)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.03,vy:-.02,life:1,type:'spark'});
   }
   // breeding
@@ -357,7 +370,8 @@ function update(dt){
   if(S.ex.vacuum&&!cleaning&&(S.dirt>35||S.algae.length>=4))clean(true);
   if(cleaning){cleaning.t+=dt;if(cleaning.t>1.4){S.dirt=0;S.algae=[];S.sinceClean=0;cleaning=null;S.fish.forEach(f=>{if(f.mode!=='swim'){f.mode='swim';f.claim=0;pickT(f)}})}}
   // particles
-  pellets.forEach(p=>{if(p.y<.86)p.y+=p.vy*dt;else p.life-=dt*2;p.life-=dt*.3});for(let i=pellets.length;i--;)if(pellets[i].life<=0)pellets.splice(i,1);
+  pellets.forEach(p=>{if(p.eaten)return;if(p.y<.86){p.y=Math.min(.86,p.y+p.vy*dt);p.x+=Math.sin(now*2+p.vy*90)*.0004}else{p.life-=dt;if(p.life<=0)S.dirt=clamp(S.dirt+1.2,0,100)}});
+  for(let i=pellets.length;i--;)if(pellets[i].eaten||pellets[i].life<=0)pellets.splice(i,1);
   if(R()<dt*3)bubbles.push({x:.965+(R()-.5)*.01,y:.86,r:1.5+R()*3,v:.08+R()*.06,dx:0});
   bubbles.forEach(b=>{b.y-=b.v*dt;b.x+=Math.sin(now*3+b.r)*.0006+(b.dx||0)*dt});for(let i=bubbles.length;i--;)if(bubbles[i].y<.03)bubbles.splice(i,1);
   parts.forEach(p=>{if(p.type==='puff'){const d=Math.exp(-dt*2.2);p.vx*=d;p.vy=p.vy*d-dt*.004}p.x+=(p.vx||0)*dt;p.y+=p.vy*dt;p.life-=dt});for(let i=parts.length;i--;)if(parts[i].life<=0)parts.splice(i,1);
@@ -433,7 +447,7 @@ function draw(t){
   const glows=f=>f.sp==='jelly'||(night&&f.sp==='shrimp'&&f.r>0);
   const bodies=S.fish.filter(f=>!glows(f)&&!(f.sp==='pleco'&&f.mode==='eat'));
   bodies.sort((a,b)=>a.y-b.y).forEach(f=>drawFishEnt(f,t,night));
-  c.fillStyle='#8a5a2e';pellets.forEach(p=>ell(c,p.x*W,p.y*H,2.4*k,2.4*k));
+  pellets.forEach(p=>{c.fillStyle=p.y>=.86?'#6b4422':'#8a5a2e';c.globalAlpha=p.y>=.86?clamp(p.life/6,.2,1):1;ell(c,p.x*W,p.y*H,2.4*k,2.4*k)});c.globalAlpha=1;
   c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.2;bubbles.forEach(b=>{c.beginPath();c.arc(b.x*W,b.y*H,b.r*k,0,TAU);c.stroke()});
   // dirt
   if(S.dirt>2){c.fillStyle=`rgba(105,115,35,${S.dirt/100*.42})`;c.fillRect(0,0,W,H);c.fillStyle='rgba(90,70,30,.55)';
@@ -569,11 +583,14 @@ document.addEventListener('click',onClick);
 $('#feed').addEventListener('click',()=>feed(false));
 $('#clean').addEventListener('click',()=>clean(false));
 $('#lights').addEventListener('click',()=>{S.lights=!S.lights;ui()});
+let lastTap={t:0,x:0,y:0};
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W,y=(e.clientY-r.top)/H,k=W/800;
+  const tn=performance.now(),dbl=tn-lastTap.t<380&&Math.hypot((x-lastTap.x)*W,(y-lastTap.y)*H)<40;lastTap={t:dbl?0:tn,x,y};
+  if(dbl&&y<.86){feed(false,x,y);return}
   for(let i=0;i<S.mer.length;i++){const m=S.mer[i],mx=MX[i]*W,my=H*.86-37*k;if(Math.hypot(x*W-mx,y*H-my)<42*k){if(m.t>=30){m.t=0;S.pearls++;parts.push({x:MX[i]+.02,y:.7,vy:-.04,life:1.4,type:'text',txt:'+1 pearl'});toast('You got a pearl!');save();ui()}else toast(`Her next pearl is ready in ${Math.ceil(30-m.t)} seconds.`);return}}
   if(!sleepy())for(const f of S.fish){if(f.hunger<70)continue;const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),bx=f.x*W,by=f.y*H-sz*1.4-14*k;
-    if(Math.abs(x*W-bx)<18*k&&y*H>by-40*k&&y*H<by+13*k){feed(false);parts.push({x:f.x,y:by/H-.03,vy:-.04,life:1.2,type:'text',txt:'Yum!'});return}}
+    if(Math.abs(x*W-bx)<18*k&&y*H>by-40*k&&y*H<by+13*k){feed(false,f.x,by/H);parts.push({x:f.x,y:by/H-.03,vy:-.04,life:1.2,type:'text',txt:'Yum!'});return}}
   let best=null,bd=1e9;S.fish.forEach(f=>{const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),d=Math.hypot((f.x-x)*W,(f.y-y)*H);if(d<Math.max(22*k,sz*1.6)&&d<bd){bd=d;best=f}});
   if(!best){const a=S.algae.find(a=>Math.hypot((a.x-x)*W,(a.y-y)*H)<Math.max(a.r*k*1.7,16*k));if(a){sendPleco(a);return}}
   sel=best?best.id:null;if(!best)$('#info').hidden=true;else renderInfo();
