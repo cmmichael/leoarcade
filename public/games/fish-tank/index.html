@@ -193,6 +193,10 @@ const GEMS={
   moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:3}
 };
 const CAP=[10,25,50],SNAIL_MAX=30;
+// a level is also passed by collecting a Legendary of every fish from that level
+const levelFish=l=>Object.keys(SP).filter(k=>SP[k].l===l);
+const legHave=l=>levelFish(l).filter(k=>(S.book[k]||[])[3]).length;
+const legDone=l=>legHave(l)===levelFish(l).length;
 // sea snails don't count toward the tank size; they have their own limit
 const nFish=()=>S.fish.filter(f=>f.sp!=='snail').length,nSnail=()=>S.fish.length-nFish();
 const roomFor=sp=>sp==='snail'?nSnail()<SNAIL_MAX:nFish()<CAP[S.ex.tank];
@@ -413,7 +417,7 @@ function update(dt){
   bubbles.forEach(b=>{b.y-=b.v*dt;b.x+=Math.sin(now*3+b.r)*.0006+(b.dx||0)*dt});for(let i=bubbles.length;i--;)if(bubbles[i].y<.03)bubbles.splice(i,1);
   parts.forEach(p=>{if(p.type==='puff'){const d=Math.exp(-dt*2.2);p.vx*=d;p.vy=p.vy*d-dt*.004}p.x+=(p.vx||0)*dt;p.y+=p.vy*dt;p.life-=dt});for(let i=parts.length;i--;)if(parts[i].life<=0)parts.splice(i,1);
   // level
-  if(S.level<3&&S.sd>=LV[S.level]){S.level++;if(OFF)awayLv=true;else levelUp()}
+  if(S.level<3&&(S.sd>=LV[S.level]||legDone(S.level))){const how=S.sd>=LV[S.level]?'sd':'leg';S.level++;if(OFF)awayLv=true;else levelUp(how)}
   if(!OFF&&sleepy()&&R()<dt*.5&&S.fish.length){const f=S.fish[Math.floor(R()*S.fish.length)];parts.push({x:f.x+.02,y:f.y-.04,vy:-.02,life:1.6,type:'text',txt:'z'})}
   // night hints
   const day=Math.floor(S.time/1440);
@@ -530,7 +534,7 @@ for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>s
 function ui(){
   $('#sd').textContent=fmt(S.sd);$('#pearls').textContent=fmt(S.pearls);
   {const n=nFish(),sn=nSnail(),cp=CAP[S.ex.tank],full=n>=cp;$('#fishN').textContent=`${n}/${cp}`;$('#fishT').textContent=full?'tank is full!':sn?`fish (+${sn} snail${sn>1?'s':''})`:'fish in tank';$('#fishStat').classList.toggle('isfull',full)}$('#lvl').textContent=S.level;
-  if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
+  if(S.level<3){const L=S.level,lf=levelFish(L).length,lh=legHave(L);$('#lvlbar').style.width=clamp(Math.max(S.sd/LV[L],lh/lf)*100,0,100)+'%';$('#lvltxt').textContent=`To reach Level ${L+1}: ${fmt(S.sd)}/${fmt(LV[L])} sand dollars, or ${lh}/${lf} Level ${L} Legendaries`}
   else{$('#lvlbar').style.width='100%';$('#lvltxt').textContent='Top level! All fish unlocked'}
   const h=happy();$('#hp').textContent=Math.round(h.v)+'%';$('#hpbar').style.width=h.v+'%';
   $('#hpwhy').textContent=!h.lightsOk?(isNight()?"It's night! Turn off the lights":"It's daytime! Turn on the lights"):sleepy()&&h.clean>=55?'Shh... the fish are sleeping':h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
@@ -549,7 +553,7 @@ function renderShop(){
   if(tab==='fish'){
     const full=nFish()>=cap();
     h=(full?`<p class="full"><b>Your tank is full! (${nFish()}/${cap()} fish)</b><br>Sell some grown fish in <button class="link" data-tab="mine">My Fish</button> or buy a Bigger Tank in <button class="link" data-tab="extras">Extras</button> to make room.</p>`:'')+`<p class="note">Buy baby fish, wait until they're 100% grown, then sell them for more. Tank: <b>${nFish()}/${cap()}</b> fish. Sea snails don't count (you can have up to ${SNAIL_MAX}).</p><div class="cards">`+
-    Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l} (${fmt(LV[s.l-1])} sand dollars)`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
+    Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l}: have ${fmt(LV[s.l-1])} sand dollars, or a Legendary of every Level ${s.l-1} fish`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
       <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||!roomFor(k)?'disabled':''}>${lock?'Locked':!roomFor(k)?(k==='snail'?'Snail max':'Tank full'):SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
     h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
@@ -567,6 +571,7 @@ function renderShop(){
     h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more! Once you have two Legendaries of a kind, they'll keep making Legendary babies.</p>
     <div class="prog">Stickers<div class="gbar"><i style="width:${got/all.length/4*100}%"></i></div>${got}/${all.length*4}</div>
     <div class="prog">Legendary<div class="gbar gold"><i style="width:${leg/all.length*100}%"></i></div>${leg}/${all.length}</div>
+    ${S.level<3?`<p class="note"><b>Level ${S.level} Legendaries: ${legHave(S.level)}/${levelFish(S.level).length}.</b> Collect them all to jump to Level ${S.level+1}!</p>`:''}
     <div class="cards">`+all.map(k=>{const s=SP[k],b=S.book[k]||[0,0,0,0],lock=s.l>S.level;
       return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.filter(Boolean).length}/4`}</small></h4><div class="stk">`+
       [0,1,2,3].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
@@ -664,9 +669,9 @@ function sendPleco(a){
   const f=big[0],nm=SP[f.sp].n;f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y;
   parts.push({x:a.x,y:a.y-.05,vy:-.02,life:1.2,type:'text',txt:f.sp==='pleco'?'Here, pleco!':'Here, snail!'});toast(`${f.name} the ${nm} is coming to eat the algae!`);
 }
-function levelUp(){
+function levelUp(how){
   const nf=Object.values(SP).filter(s=>s.l===S.level).map(s=>s.n);const m=$('#modal');
-  m.innerHTML=`<div class="box"><h3>Level ${S.level}!</h3><p>You saved up ${fmt(LV[S.level-1])} sand dollars! New in the shop:<br><b>${nf.join(', ')}</b></p><button id="ok">Let's go!</button></div>`;m.hidden=false;
+  m.innerHTML=`<div class="box"><h3>Level ${S.level}!</h3><p>${how==='leg'?`You collected every Level ${S.level-1} Legendary!`:`You saved up ${fmt(LV[S.level-1])} sand dollars!`} New in the shop:<br><b>${nf.join(', ')}</b></p><button id="ok">Let's go!</button></div>`;m.hidden=false;
   $('#ok').onclick=()=>{m.hidden=true};for(let i=0;i<30;i++)parts.push({x:R(),y:.3+R()*.4,vy:-.05,life:2,type:'spark'});save();shopDirty=true;
 }
 function catchUp(sec){
