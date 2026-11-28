@@ -196,7 +196,7 @@ function happy(){
   const clean=clamp(100-S.dirt-S.algae.length*3,0,100);
   const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+S.gems.reduce((a,g)=>a+GEMS[g].h,0);
   const hungry=S.fish.length?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
-  return {v:clamp(clean*.6+bonus+10-hungry*15,0,100),clean,hungry};
+  return {v:clamp(clean*.6+bonus+10+(S.joy||0)-(hungry>0?5:0)-hungry*35,0,100),clean,hungry};
 }
 
 /* ---------- canvas ---------- */
@@ -318,6 +318,7 @@ function update(dt){
   S.dirt=clamp(S.dirt+dt*(.1+S.fish.length*.012),0,100);
   if(S.dirt>20&&S.algae.length<14&&R()<dt*(.03+S.dirt/1500)){const r=10+R()*10;S.algae.push({id:S.id++,x:.06+R()*.88,y:.14+R()*.6,r:2,m:r})}
   S.algae.forEach(a=>{if(a.r<a.m)a.r+=dt*1.5});
+  S.joy=Math.max(0,(S.joy||0)-dt*.4);
   const hunger=moon()?1.5:1;
   for(const f of S.fish){
     const sp=SP[f.sp];
@@ -329,7 +330,7 @@ function update(dt){
       if(f.mode==='swim'&&R()<dt*.6){const a=S.algae.find(a=>!S.fish.some(o=>o.claim===a.id));if(a){f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y}}
       const a=f.claim&&S.algae.find(a=>a.id===f.claim);
       if(f.mode!=='swim'&&!a){f.mode='swim';f.claim=0;pickT(f)}
-      if(f.mode==='eat'&&a){a.r-=dt*2.2;a.m=Math.min(a.m,a.r);if(a.r<3){S.algae=S.algae.filter(x=>x!==a);f.mode='swim';f.claim=0;pickT(f)}continue}
+      if(f.mode==='eat'&&a){S.joy=Math.min(15,(S.joy||0)+dt*4);if(R()<dt*1.5)parts.push({x:f.x+(R()-.5)*.03,y:f.y-.05,vy:-.03,life:1.3,type:'heart'});a.r-=dt*2.2;a.m=Math.min(a.m,a.r);if(a.r<3){S.algae=S.algae.filter(x=>x!==a);f.mode='swim';f.claim=0;pickT(f)}continue}
     }
     let dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy);
     if(f.sp==='jelly'){f.y+=Math.sin(now*1.2+f.ph)*dt*.01}
@@ -366,9 +367,15 @@ function breed(hp){
     if(S.fish.length>=cap)return;
     const ad=S.fish.filter(f=>f.sp===sp&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
     if(R()>(hp/100)**2*.55)continue;
+    const trio=[0,1,2].map(r=>ad.find(f=>f.r===r));
+    if(trio.every(Boolean)&&R()<hp/100*.8){
+      const [x,y,z]=trio,baby=newFish(sp,3,(x.x+y.x+z.x)/3,(x.y+y.y+z.y)/3);S.fish.push(baby);
+      for(let i=0;i<10;i++)parts.push({x:baby.x+(R()-.5)*.08,y:baby.y,vy:-.03-R()*.03,life:2,type:i%2?'heart':'spark'});
+      toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;continue;
+    }
     let a,b;for(let r=3;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
     if(!a){ad.sort((x,y)=>y.r-x.r);a=ad[0];b=ad[1]}
-    let r=Math.min(a.r,b.r);if(r<3&&R()<hp/100*.4)r++;
+    let r=Math.min(a.r,b.r,2);if(r<2&&R()<hp/100*.4)r++;
     const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2);S.fish.push(baby);
     for(let i=0;i<5;i++)parts.push({x:baby.x+(R()-.5)*.05,y:baby.y,vy:-.03-R()*.02,life:1.5,type:'heart'});
     toast(`${a.name} and ${b.name} had a baby ${SP[sp].n}!`+(r>0?` It's ${RN[r].toUpperCase()}!`:''));
@@ -459,7 +466,7 @@ function ui(){
   if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
   else{$('#lvlbar').style.width='100%';$('#lvltxt').textContent='Top level! All fish unlocked'}
   const h=happy();$('#hp').textContent=Math.round(h.v)+'%';$('#hpbar').style.width=h.v+'%';
-  $('#hpwhy').textContent=h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
+  $('#hpwhy').textContent=h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
@@ -489,7 +496,7 @@ function renderShop(){
       <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button></div></div>`}).join('')+'</div>';
   }else{
     const list=[...S.fish].sort((a,b)=>b.g-a.g);
-    h=`<p class="note">Two grown fish of the same kind in a happy tank make babies. Babies can be rarer: Common → Uncommon → Rare → Legendary. Rarer fish sell for way more!</p>
+    h=`<p class="note">Two grown fish of the same kind in a happy tank make babies. Babies can be rarer: Common → Uncommon → Rare. To make a <b>Legendary</b>, grow a Common, an Uncommon and a Rare of the same kind together. Rarer fish sell for way more!</p>
     <div class="cards">${list.length?list.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini"><div><b>${f.name}</b> <small>the ${s.n}</small> <span class="rar r${f.r}">${RN[f.r]}</span>${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small>${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
       <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join(''):'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
     <p style="margin:10px 0 0"><button class="small-btn" id="reset">${resetArm?'Tap again to start over':'Start a new game'}</button></p>`;
@@ -544,8 +551,18 @@ cv.addEventListener('pointerdown',e=>{
   for(const f of S.fish){if(f.hunger<70)continue;const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),bx=f.x*W,by=f.y*H-sz*1.4-14*k;
     if(Math.abs(x*W-bx)<18*k&&y*H>by-40*k&&y*H<by+13*k){feed(false);parts.push({x:f.x,y:by/H-.03,vy:-.04,life:1.2,type:'text',txt:'Yum!'});return}}
   let best=null,bd=1e9;S.fish.forEach(f=>{const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),d=Math.hypot((f.x-x)*W,(f.y-y)*H);if(d<Math.max(22*k,sz*1.6)&&d<bd){bd=d;best=f}});
+  if(!best){const a=S.algae.find(a=>Math.hypot((a.x-x)*W,(a.y-y)*H)<Math.max(a.r*k*1.4,16*k));if(a){sendPleco(a);return}}
   sel=best?best.id:null;if(!best)$('#info').hidden=true;else renderInfo();
 });
+function sendPleco(a){
+  const pl=S.fish.filter(f=>f.sp==='pleco');
+  if(!pl.length){toast('Buy a pleco in the shop. Plecos love to eat algae!');return}
+  if(pl.some(f=>f.claim===a.id)){toast('A pleco is already on it!');return}
+  const big=pl.filter(f=>f.g>=.3);if(!big.length){toast('Your pleco is too little to eat algae yet.');return}
+  big.sort((p,q)=>(p.mode==='eat')-(q.mode==='eat')||Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y));
+  const f=big[0];f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y;
+  parts.push({x:a.x,y:a.y-.05,vy:-.02,life:1.2,type:'text',txt:'Here, pleco!'});toast(`${f.name} the Pleco is coming to eat the algae!`);
+}
 function levelUp(){
   const nf=Object.values(SP).filter(s=>s.l===S.level).map(s=>s.n);const m=$('#modal');
   m.innerHTML=`<div class="box"><h3>Level ${S.level}!</h3><p>You saved up ${fmt(LV[S.level-1])} sand dollars! New in the shop:<br><b>${nf.join(', ')}</b></p><button id="ok">Let's go!</button></div>`;m.hidden=false;
