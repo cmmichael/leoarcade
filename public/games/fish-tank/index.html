@@ -419,7 +419,8 @@ function breed(hp){
     }
     let a,b;for(let r=3;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
     if(!a){ad.sort((x,y)=>y.r-x.r);a=ad[0];b=ad[1]}
-    let r=Math.min(a.r,b.r,2);if(r<2&&R()<hp/100*.4)r++;
+    // two Legendaries always make a Legendary; other pairs can go up to Rare
+    let r=Math.min(a.r,b.r);if(r<2&&R()<hp/100*.4)r++;
     const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2);S.fish.push(baby);
     for(let i=0;i<5;i++)parts.push({x:baby.x+(R()-.5)*.05,y:baby.y,vy:-.03-R()*.02,life:1.5,type:'heart'});
     toast(`${a.name} and ${b.name} had a baby ${SP[sp].n}!`+(r>0?` It's ${RN[r].toUpperCase()}!`:''));
@@ -547,7 +548,7 @@ function renderShop(){
       <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button></div></div>`}).join('')+'</div>';
   }else if(tab==='book'){
     const all=Object.keys(SP),got=all.reduce((n,k)=>n+(S.book[k]||[]).filter(Boolean).length,0),leg=all.filter(k=>(S.book[k]||[])[3]).length;
-    h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more!</p>
+    h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more! Once you have two Legendaries of a kind, they'll keep making Legendary babies.</p>
     <div class="prog">Stickers<div class="gbar"><i style="width:${got/all.length/4*100}%"></i></div>${got}/${all.length*4}</div>
     <div class="prog">Legendary<div class="gbar gold"><i style="width:${leg/all.length*100}%"></i></div>${leg}/${all.length}</div>
     <div class="cards">`+all.map(k=>{const s=SP[k],b=S.book[k]||[0,0,0,0],lock=s.l>S.level;
@@ -555,7 +556,7 @@ function renderShop(){
       [0,1,2,3].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
   }else{
     const list=[...S.fish].sort((a,b)=>b.g-a.g);
-    h=`<p class="note">Two grown fish of the same kind in a happy tank make babies. Babies can be rarer: Common → Uncommon → Rare. To make a <b>Legendary</b>, grow a Common, an Uncommon and a Rare of the same kind together. Rarer fish sell for way more!</p>
+    h=`<p class="note">Two grown fish of the same kind in a happy tank make babies. Babies can be rarer: Common → Uncommon → Rare. To make your first <b>Legendary</b>, grow a Common, an Uncommon and a Rare of the same kind together. Two Legendaries always have Legendary babies, so keep a pair! Rarer fish sell for way more!</p>
     <div class="cards">${list.length?list.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini"><div><b>${f.name}</b> <small>the ${s.n}</small> <span class="rar r${f.r}">${RN[f.r]}</span>${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small>${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
       <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join(''):'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
     <p style="margin:10px 0 0"><button class="small-btn" id="reset">${resetArm?'Tap again to start over':'Start a new game'}</button></p>`;
