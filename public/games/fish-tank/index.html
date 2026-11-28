@@ -69,6 +69,7 @@ h1 span{color:#ffd166}
 .card .btns{display:flex;flex-direction:column;gap:4px}
 .buy{background:var(--coral);color:#fff;font-weight:800;padding:2px 10px;display:flex;align-items:center;gap:4px;white-space:nowrap;justify-content:center;font-size:15px}
 .buy.alt{background:#7b5cd6}
+.buy.sell{background:#2fa36b}
 .buy .ico{width:18px;height:18px}
 .rar{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:0 6px;color:#fff;vertical-align:middle}
 .r0{background:#8a8f98}.r1{background:#2fb35a}.r2{background:#3a7bea}.r3{background:linear-gradient(90deg,#f5a623,#ffd84d);color:#5a3a00}
@@ -556,16 +557,16 @@ function renderShop(){
     Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l}: have ${fmt(LV[s.l-1])} sand dollars, or a Legendary of every Level ${s.l-1} fish`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
       <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||!roomFor(k)?'disabled':''}>${lock?'Locked':!roomFor(k)?(k==='snail'?'Snail max':'Tank full'):SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
-    h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
+    h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. You can sell extras back for half price. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
     Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?S.mer.length:S.ex[k],max=own>=e.max,p=Array.isArray(e.p)?e.p[Math.min(own,e.p.length-1)]:e.p;
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${e.d}</small>${own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:''}</div>
-      <button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button></div>`}).join('')+'</div>';
+      <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}</div></div>`}).join('')+'</div>';
   }else if(tab==='gems'){
-    h=`<p class="note">Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat!</p><div class="cards">`+
+    h=`<p class="note">Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Gems sell back for half their sand dollar price.</p><div class="cards">`+
     Object.entries(GEMS).map(([k,g])=>{const own=S.gems.filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
       return`<div class="card"><canvas data-gem="${k}" width="152" height="96"></canvas><div><b>${g.n}</b><small>+${g.h}% happy · you have ${own}/${g.max}</small></div>
       <div class="btns"><button class="buy" data-gem="${k}" data-pay="sd" ${max||S.sd<g.sd?'disabled':''}>${SDI+fmt(g.sd)}</button>
-      <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button></div></div>`}).join('')+'</div>';
+      <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button>${own?`<button class="buy sell" data-sellgem="${k}">Sell +${fmt(g.sd/2)}</button>`:''}</div></div>`}).join('')+'</div>';
   }else if(tab==='book'){
     const all=Object.keys(SP),got=all.reduce((n,k)=>n+(S.book[k]||[]).filter(Boolean).length,0),leg=all.filter(k=>(S.book[k]||[])[3]).length;
     h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more! Once you have two Legendaries of a kind, they'll keep making Legendary babies.</p>
@@ -629,6 +630,10 @@ function onClick(e){
   if(d.tab){tab=d.tab;resetArm=false;shopDirty=true;ui();return}
   if(d.close!==undefined){sel=null;$('#info').hidden=true;return}
   if(d.sell){sell(+d.sell);ui();return}
+  if(d.sellex){const k=d.sellex,own=k==='mermaid'?S.mer.length:S.ex[k];if(!own||k==='tank')return;
+    if(k==='mermaid'){S.mer.pop()}else S.ex[k]--;const v=exSell(k);S.sd+=v;toast(`Sold the ${EX[k].n.replace(/"/g,'')} for ${fmt(v)} sand dollars.`)}
+  else if(d.sellgem){const k=d.sellgem,i=S.gems.lastIndexOf(k);if(i<0)return;S.gems.splice(i,1);const v=GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
+  else
   if(d.buy){const s=SP[d.buy];if(!roomFor(d.buy)){toast(d.buy==='snail'?`You have the most snails you can have (${SNAIL_MAX})!`:'Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const f=newFish(d.buy,0,.2+R()*.6,.08);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`)}
   else if(d.ex&&!d.gem){const k=d.ex,e_=EX[k];
     if(k==='mermaid'){if(S.mer.length>=4||S.sd<25)return;S.sd-=25;S.mer.push({t:0,ph:R()*6});toast('A mermaid moved in! Tap her when she has a pearl.')}
@@ -659,6 +664,8 @@ cv.addEventListener('pointerdown',e=>{
   if(!best){const a=S.algae.find(a=>Math.hypot((a.x-x)*W,(a.y-y)*H)<Math.max(a.r*k*1.7,16*k));if(a){sendPleco(a);return}}
   sel=best?best.id:null;if(!best)$('#info').hidden=true;else renderInfo();
 });
+// extras sell back for half of what they cost
+const exSell=k=>Math.floor((k==='mermaid'?EX.mermaid.p:EX[k].p)/2);
 function sendPleco(a){
   const eaters=S.fish.filter(f=>f.sp==='pleco'||f.sp==='snail');
   if(!eaters.length){toast('Buy a pleco or a sea snail. They love to eat algae!');return}
