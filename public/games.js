@@ -40,5 +40,15 @@ window.LEO_GAMES = [
     tags: ["Math", "Ghosts", "Bosses", "30 levels"],
     added: "2026-11-23",
     accent: "#f2c230"
+  },
+  {
+    slug: "fish-tank",
+    title: "Leo's Fish Tank",
+    href: "/games/fish-tank/",
+    cover: "/games/fish-tank/cover.jpg",
+    blurb: "Buy baby fish for sand dollars, grow them up and sell them. Keep the tank clean so fish make rare babies, get a pearl-burping mermaid, and unlock eels, octopus and glowing jellyfish.",
+    tags: ["Fish", "Shop", "Breeding", "3 levels"],
+    added: "2026-11-28",
+    accent: "#4fc3e8"
   }
 ];
