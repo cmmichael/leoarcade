@@ -345,8 +345,9 @@ function feed(auto,dropX,dropY){
   const sl=sleepy();if(sl&&auto)return;
   const quick=now-lastFeed<6;S.dirt=clamp(S.dirt+(auto?1:quick?5:1),0,100);lastFeed=now;
   if(OFF){if(!sl)S.fish.forEach(f=>f.hunger=Math.max(0,f.hunger-55));return}
-  const fx=dropX??(auto?.08:.25+R()*.5),fy=dropY??.04,n=clamp(S.fish.length*4,12,40);
-  for(let i=0;i<n;i++)pellets.push({x:clamp(fx+(R()-.5)*(auto?.04:.12),.04,.96),y:clamp(fy+(R()-.5)*.03,.03,.82),vy:.05+R()*.04,life:25});
+  const fx=dropX??.25+R()*.5,fy=dropY??.04,n=auto?clamp(S.fish.filter(f=>f.hunger>20).length*4,10,40):clamp(S.fish.length*4,12,40);
+  // the auto feeder sprinkles food across the whole tank so every fish can reach some
+  for(let i=0;i<n;i++)pellets.push({x:auto?.06+R()*.88:clamp(fx+(R()-.5)*.12,.04,.96),y:clamp(fy+(R()-.5)*.03,.03,.82),vy:.05+R()*.04,life:25});
   // jellyfish and starfish are too slow to chase food, so they catch what drifts by
   if(!sl)S.fish.forEach(f=>{if(f.sp==='jelly'||f.sp==='star'||f.sp==='snail')f.hunger=Math.max(0,f.hunger-55)});
   if(sl&&!auto)toast("Shh! The fish are sleeping. They don't want to eat in the middle of the night.");
@@ -401,7 +402,8 @@ function update(dt){
   S.mer.forEach((m,i)=>{m.t=Math.min(30,(m.t||0)+dt);m.b=Math.max(0,(m.b||0)-dt);m.bt=(m.bt??R()*8)-dt;
     if(m.bt<0){m.bt=6+R()*8;m.b=1;const x=MX[i];for(let k=0;k<6;k++)bubbles.push({x:x+(W/800)/W,y:(H*.86-51*(W/800))/H,r:1.5+R()*3,v:.05+R()*.05,dx:(R()-.5)*.01});parts.push({x:x+.03,y:.66,vy:-.02,life:1.4,type:'text',txt:'burp!'})}});
   // autos
-  if(S.ex.feeder&&S.fish.length&&now-lastFeed>12&&S.fish.reduce((a,f)=>a+f.hunger,0)/S.fish.length>45)feed(true);
+  // auto feeder: feeds as soon as any fish starts getting hungry, long before the hungry bubble shows
+  if(S.ex.feeder&&now-lastFeed>8&&S.fish.some(f=>f.hunger>=40))feed(true);
   if(S.ex.vacuum&&!cleaning&&(S.dirt>35||S.algae.length>=4))clean(true);
   if(cleaning){cleaning.t+=dt;if(cleaning.t>1.4){S.dirt=0;S.algae=[];S.sinceClean=0;cleaning=null;S.fish.forEach(f=>{if(f.mode!=='swim'){f.mode='swim';f.claim=0;pickT(f)}})}}
   // particles
