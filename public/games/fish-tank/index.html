@@ -156,12 +156,12 @@ const LV={1:10000,2:50000};
 const RN=['Common','Uncommon','Rare','Legendary'],RM=[1,2,4,10],RC=['#fff','#4ade80','#5aa0ff','#ffd84d'];
 const NAMES=['Bubbles','Finn','Coral','Splash','Pebble','Ziggy','Wiggles','Sunny','Blue','Mango','Taco','Noodle','Peanut','Sprinkles','Captain','Pickles','Gizmo','Biscuit','Shelly','Rocket','Marble','Jelly Bean','Pip','Waffles','Comet','Squiggle','Dot','Ollie','Nugget','Sparky','Zoom','Pudding','Turbo','Cupcake','Bolt','Fizz'];
 const EX={
+  feeder:{n:'Auto Feeder',p:5000,max:1,d:'Feeds the fish for you, never too much. Keeps them fed while you are away!'},
+  vacuum:{n:'Auto Vacuum',p:7500,max:1,d:'A little robot that cleans the tank for you, even while you are away'},
   chest:{n:'Treasure Chest',p:300,max:1,d:'Full of gold and jewels. +10% happy'},
   book:{n:'"Fishtank for Dummies" Book',p:500,max:1,d:'Your fish feel well cared for. +15% happy'},
   mermaid:{n:'Mermaid',p:25,max:4,d:'Burps bubbles and makes a pearl in her hand every 30 seconds. Tap her to collect it!'},
-  tank:{n:'Bigger Tank',p:[1500,8000],max:2,d:'Room for more fish (10 → 16 → 24)'},
-  feeder:{n:'Auto Feeder',p:5000,max:1,d:'Feeds the fish for you, never too much'},
-  vacuum:{n:'Auto Vacuum',p:7500,max:1,d:'A little robot that cleans the tank for you'}
+  tank:{n:'Bigger Tank',p:[1500,8000],max:2,d:'Room for more fish (10 → 16 → 24)'}
 };
 const GEMS={
   ruby:{n:'Ruby',sd:2000,pe:5,me:0,h:5,max:3},
@@ -177,7 +177,7 @@ const fresh=()=>({sd:100,pearls:0,level:1,fish:[],ex:{chest:0,book:0,tank:0,feed
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.fish)S=fresh();
 S.algae=S.algae||[];S.mer=S.mer||[];S.gems=S.gems||[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,fish:S.fish.map(f=>({id:f.id,sp:f.sp,r:f.r,g:f.g,hunger:f.hunger,name:f.name})),algae:S.algae.map(a=>({id:a.id,x:a.x,y:a.y,r:a.r,m:a.m}))}))}catch(e){}};
+const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify({...S,fish:S.fish.map(f=>({id:f.id,sp:f.sp,r:f.r,g:f.g,hunger:f.hunger,name:f.name})),algae:S.algae.map(a=>({id:a.id,x:a.x,y:a.y,r:a.r,m:a.m}))}))}catch(e){}};
 
 function yFor(sp){const w=SP[sp].sw;return w==='bottom'?.78+R()*.05:w==='float'?.14+R()*.5:.14+R()*.6}
 function initFish(f){f.x=f.x??.1+R()*.8;f.y=f.y??yFor(f.sp);f.dir=R()<.5?-1:1;f.ph=R()*6;f.mode='swim';f.puff=0;f.pt=3+R()*5;pickT(f);return f}
@@ -195,7 +195,7 @@ S.fish.forEach(initFish);
 function happy(){
   const clean=clamp(100-S.dirt-S.algae.length*3,0,100);
   const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+S.gems.reduce((a,g)=>a+GEMS[g].h,0);
-  const hungry=S.fish.length?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
+  const hungry=S.fish.length&&!sleepy()?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
   return {v:clamp(clean*.6+bonus+10+(S.joy||0)-(hungry>0?5:0)-hungry*35,0,100),clean,hungry};
 }
 
@@ -301,15 +301,20 @@ function dVac(c,t){c.fillStyle='#d9dde3';c.beginPath();c.arc(0,0,11,Math.PI,TAU)
 const bubbles=[],pellets=[],parts=[],dust=Array.from({length:45},()=>({x:R(),y:.1+R()*.72,v:R()*6}));
 let cleaning=null,sel=null,lastFeed=-99,now=0,feedWarn=0,nightTold=-1;
 const isNight=()=>{const m=S.time%1440;return m>=1200||m<360};
+// fish sleep in the middle of the night (10 PM - 5 AM) and don't want to eat
+function sleepy(){const m=S.time%1440;return m>=1320||m<300}
+let OFF=false,awayLv=false;
 function feed(auto){
   if(!S.fish.length){toast('Buy some fish first!');return}
+  if(sleepy()){if(auto)return;S.dirt=clamp(S.dirt+4,0,100);for(let i=0;i<8;i++)pellets.push({x:.3+R()*.4,y:.05,vy:.06,life:6});
+    toast("Shh! The fish are sleeping. They don't want to eat in the middle of the night.");return}
   const quick=now-lastFeed<6;S.dirt=clamp(S.dirt+(auto?2:quick?9:2),0,100);lastFeed=now;
   S.fish.forEach(f=>f.hunger=Math.max(0,f.hunger-45));
   const fx=auto?.08:.3+R()*.4;for(let i=0;i<12;i++)pellets.push({x:fx+(R()-.5)*(auto?.03:.3),y:.04+R()*.03,vy:.05+R()*.04,life:9});
   if(quick&&!auto&&now-feedWarn>8){feedWarn=now;toast('Lots of food! The water is getting dirty...')}
 }
 function clean(auto){if(cleaning)return;cleaning={t:0,auto}}
-function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;const box=$('#toasts');box.appendChild(t);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>t.remove(),3200)}
+function toast(msg){if(OFF)return;const t=document.createElement('div');t.className='toast';t.textContent=msg;const box=$('#toasts');box.appendChild(t);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>t.remove(),3200)}
 
 let breedT=0;
 function update(dt){
@@ -322,7 +327,7 @@ function update(dt){
   const hunger=moon()?1.5:1;
   for(const f of S.fish){
     const sp=SP[f.sp];
-    f.hunger=Math.min(100,f.hunger+dt*hunger);
+    if(!sleepy())f.hunger=Math.min(100,f.hunger+dt*hunger);
     if(f.hunger<70&&f.g<1){f.g=Math.min(1,f.g+dt/sp.grow*(.5+hp/100));if(f.g>=1&&R()<.6)toast(`${f.name} the ${sp.n} is all grown up!`)}
     if(f.sp==='puffer'){f.pt-=dt;if(f.pt<0){f.pt=4+R()*6;f.pufT=f.pufT?0:1}f.puff+=((f.pufT||0)-f.puff)*dt*3}
     // pleco algae
@@ -335,7 +340,7 @@ function update(dt){
     let dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy);
     if(f.sp==='jelly'){f.y+=Math.sin(now*1.2+f.ph)*dt*.01}
     if(d<.012){if(f.mode==='go'){f.mode='eat';continue}if(R()<dt*2)pickT(f)}
-    else{const v=Math.min(d,sp.spd*dt*(f.mode==='go'?2.6:1)*(f.sp==='star'?1:.8+.4*Math.sin(now+f.ph)));f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>.004)f.dir=dx>0?1:-1}
+    else{const v=Math.min(d,sp.spd*dt*(f.mode==='go'?2.6:sleepy()?.35:1)*(f.sp==='star'?1:.8+.4*Math.sin(now+f.ph)));f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>.004)f.dir=dx>0?1:-1}
     // chase pellets
     if(f.hunger<60)for(const p of pellets){if(Math.abs(p.x-f.x)<.04&&Math.abs(p.y-f.y)<.05){p.life=0;break}}
     if(f.r===3&&R()<dt*2.5)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.03,vy:-.02,life:1,type:'spark'});
@@ -355,7 +360,8 @@ function update(dt){
   bubbles.forEach(b=>{b.y-=b.v*dt;b.x+=Math.sin(now*3+b.r)*.0006+(b.dx||0)*dt});for(let i=bubbles.length;i--;)if(bubbles[i].y<.03)bubbles.splice(i,1);
   parts.forEach(p=>{p.y+=p.vy*dt;p.life-=dt});for(let i=parts.length;i--;)if(parts[i].life<=0)parts.splice(i,1);
   // level
-  if(S.level<3&&S.sd>=LV[S.level]){S.level++;levelUp()}
+  if(S.level<3&&S.sd>=LV[S.level]){S.level++;if(OFF)awayLv=true;else levelUp()}
+  if(!OFF&&sleepy()&&R()<dt*.5&&S.fish.length){const f=S.fish[Math.floor(R()*S.fish.length)];parts.push({x:f.x+.02,y:f.y-.04,vy:-.02,life:1.6,type:'text',txt:'z'})}
   // night hints
   const day=Math.floor(S.time/1440);
   if(isNight()&&S.lights&&nightTold!==1){nightTold=1;toast("It's nighttime! Turn off the lights"+(S.fish.some(f=>f.sp==='jelly')?' to see the jellyfish glow.':'.'))}
@@ -442,7 +448,7 @@ function draw(t){
   S.gems.forEach((gm,i)=>{if(gm==='moon'){const p=gemPos(i);c.save();c.translate(p.x*W,p.y*H-4*k);c.scale(k*1.25,k*1.25);dGem(c,'moon',t);c.restore()}});
   S.mer.forEach((m,i)=>{if(m.t>=30&&night){c.save();c.shadowColor='#fff';c.shadowBlur=14;c.fillStyle='#fff';ell(c,(MX[i]*W)+18*k,H*.86-53*k,4.4*k,4.4*k);c.restore()}});
   // hungry reminders
-  S.fish.forEach(f=>{if(f.hunger<70)return;const sp=SP[f.sp],sz=sp.size*k*1.4*(.45+.55*f.g),x=f.x*W,y=f.y*H-sz*1.4-14*k;if(Math.sin(t*5+f.ph)<-.6)return;
+  if(!sleepy())S.fish.forEach(f=>{if(f.hunger<70)return;const sp=SP[f.sp],sz=sp.size*k*1.4*(.45+.55*f.g),x=f.x*W,y=f.y*H-sz*1.4-14*k;if(Math.sin(t*5+f.ph)<-.6)return;
     c.fillStyle='rgba(255,255,255,.95)';ell(c,x,y,11*k,9*k);ell(c,x-6*k,y+11*k,2.5*k,2.5*k);c.save();c.translate(x,y);c.scale(4.6*k,4.6*k);dShrimp(c,{ph:0},0);c.restore()});
   // particles
   parts.forEach(p=>{const x=p.x*W,y=p.y*H;c.globalAlpha=clamp(p.life,0,1);
@@ -466,7 +472,7 @@ function ui(){
   if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
   else{$('#lvlbar').style.width='100%';$('#lvltxt').textContent='Top level! All fish unlocked'}
   const h=happy();$('#hp').textContent=Math.round(h.v)+'%';$('#hpbar').style.width=h.v+'%';
-  $('#hpwhy').textContent=h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
+  $('#hpwhy').textContent=sleepy()&&h.clean>=55?'Shh... the fish are sleeping':h.hungry>.15?'Fish are hungry! Feed them':(S.joy||0)>4&&h.clean>=55?'The pleco is happy eating algae!':h.clean<55?(S.algae.length>4?'Algae everywhere! Clean the tank':'The tank is dirty! Clean it'):h.hungry>.3?'Fish are hungry! Feed them':h.v>85?'Super happy fish!':'Clean tank, happy fish';
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
@@ -484,7 +490,7 @@ function renderShop(){
     Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l} (${fmt(LV[s.l-1])} sand dollars)`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
       <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||S.fish.length>=cap()?'disabled':''}>${lock?'Locked':SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
-    h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies.</p><div class="cards">`+
+    h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
     Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?S.mer.length:S.ex[k],max=own>=e.max,p=Array.isArray(e.p)?e.p[Math.min(own,e.p.length-1)]:e.p;
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${e.d}</small>${own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:''}</div>
       <button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button></div>`}).join('')+'</div>';
@@ -548,7 +554,7 @@ $('#lights').addEventListener('click',()=>{S.lights=!S.lights;ui()});
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W,y=(e.clientY-r.top)/H,k=W/800;
   for(let i=0;i<S.mer.length;i++){const m=S.mer[i],mx=MX[i]*W,my=H*.86-37*k;if(Math.hypot(x*W-mx,y*H-my)<42*k){if(m.t>=30){m.t=0;S.pearls++;parts.push({x:MX[i]+.02,y:.7,vy:-.04,life:1.4,type:'text',txt:'+1 pearl'});toast('You got a pearl!');save();ui()}else toast(`Her next pearl is ready in ${Math.ceil(30-m.t)} seconds.`);return}}
-  for(const f of S.fish){if(f.hunger<70)continue;const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),bx=f.x*W,by=f.y*H-sz*1.4-14*k;
+  if(!sleepy())for(const f of S.fish){if(f.hunger<70)continue;const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),bx=f.x*W,by=f.y*H-sz*1.4-14*k;
     if(Math.abs(x*W-bx)<18*k&&y*H>by-40*k&&y*H<by+13*k){feed(false);parts.push({x:f.x,y:by/H-.03,vy:-.04,life:1.2,type:'text',txt:'Yum!'});return}}
   let best=null,bd=1e9;S.fish.forEach(f=>{const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),d=Math.hypot((f.x-x)*W,(f.y-y)*H);if(d<Math.max(22*k,sz*1.6)&&d<bd){bd=d;best=f}});
   if(!best){const a=S.algae.find(a=>Math.hypot((a.x-x)*W,(a.y-y)*H)<Math.max(a.r*k*1.4,16*k));if(a){sendPleco(a);return}}
@@ -568,6 +574,30 @@ function levelUp(){
   m.innerHTML=`<div class="box"><h3>Level ${S.level}!</h3><p>You saved up ${fmt(LV[S.level-1])} sand dollars! New in the shop:<br><b>${nf.join(', ')}</b></p><button id="ok">Let's go!</button></div>`;m.hidden=false;
   $('#ok').onclick=()=>{m.hidden=true};for(let i=0;i<30;i++)parts.push({x:R(),y:.3+R()*.4,vy:-.05,life:2,type:'spark'});save();shopDirty=true;
 }
+function catchUp(sec){
+  if(!(sec>5))return;sec=Math.min(sec,86400);
+  const before=new Map(S.fish.map(f=>[f.id,f.g])),maxId=S.id,p0=S.pearls;
+  OFF=true;awayLv=false;const st=sec>3600?3:1;
+  try{for(let t=0;t<sec;t+=st){const d=Math.min(st,sec-t);now+=d;update(d)}}finally{OFF=false}
+  bubbles.length=0;pellets.length=0;parts.length=0;lastFeed=-99;
+  if(sec<60)return;
+  const born=S.fish.filter(f=>f.id>=maxId),grown=S.fish.filter(f=>before.has(f.id)&&before.get(f.id)<1&&f.g>=1).length;
+  const hungry=S.fish.filter(f=>f.hunger>=70).length,hrs=sec/3600;
+  const away=hrs>=1?`${Math.floor(hrs)} hour${hrs>=2?'s':''}${sec>=86400?' (or more)':''}`:`${Math.round(sec/60)} minute${sec>=120?'s':''}`;
+  const best=born.reduce((m,f)=>Math.max(m,f.r),-1),lines=[];
+  lines.push(born.length?`<b>${born.length}</b> bab${born.length>1?'ies were':'y was'} born!`+(best>0?` The rarest is <b>${RN[best]}</b>!`:''):'No babies were born this time.');
+  if(grown)lines.push(`<b>${grown}</b> fish grew up and can be sold.`);
+  if(awayLv)lines.push(`You reached <b>Level ${S.level}</b>! New fish are in the shop.`);
+  if(hungry&&!sleepy())lines.push(`${hungry} fish ${hungry>1?'are':'is'} hungry. Feed them!`);
+  if(!S.ex.feeder)lines.push('Tip: an Auto Feeder keeps fish eating (and breeding) while you are away.');
+  else if(!S.ex.vacuum&&S.dirt>40)lines.push('Tip: an Auto Vacuum keeps the tank clean while you are away.');
+  const m=$('#modal');m.innerHTML=`<div class="box"><h3>Welcome back!</h3><p>You were away for ${away}.</p>${lines.map(l=>`<p>${l}</p>`).join('')}<button id="ok">See my tank</button></div>`;m.hidden=false;
+  $('#ok').onclick=()=>{m.hidden=true};shopDirty=true;save();
+}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){catchUp((Date.now()-hiddenAt)/1000);hiddenAt=0;last=performance.now();ui()}});
+addEventListener('pagehide',save);
+if(S.saved)catchUp((Date.now()-S.saved)/1000);
 if(!S.fish.length&&S.sd<=100)setTimeout(()=>toast('Welcome! Buy your first fish in the shop.'),600);
 ui();requestAnimationFrame(loop);
 }
