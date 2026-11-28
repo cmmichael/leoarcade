@@ -88,6 +88,8 @@ h1 span{color:#ffd166}
 .prog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:800;font-size:14px;margin-bottom:6px}
 .prog .gbar{height:12px;margin:0}
 .prog .gbar.gold i{background:linear-gradient(90deg,#f5a623,#ffd84d)}
+.full{background:#ffe1d6;border:2px solid var(--coral);color:#8a2a12;border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:14px;line-height:1.35}
+.link{background:none;min-height:0;padding:0;color:#c0391b;font-weight:800;text-decoration:underline}
 .small-btn{background:var(--sand2);color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px}
 #modal{position:fixed;inset:0;background:rgba(3,20,35,.7);display:grid;place-items:center;z-index:9;padding:16px}
 #modal .box{background:var(--sand);color:var(--ink);border-radius:24px;padding:22px;max-width:420px;text-align:center;border:5px solid #ffd166;animation:pop .4s}
@@ -501,7 +503,10 @@ function loop(ts){const dt=Math.min(.1,(ts-last)/1000);last=ts;now+=dt;update(dt
   saveT+=dt;if(saveT>3){saveT=0;save()}uiT+=dt;if(uiT>.25){uiT=0;ui()}requestAnimationFrame(loop)}
 
 /* ---------- UI ---------- */
-let tab='fish',shopDirty=true,lastSig='';
+let tab='fish',shopDirty=true,lastSig='',holdShop=0;
+// don't redraw the shop while a finger or mouse is pressing a button, so taps are never lost
+document.addEventListener('pointerdown',e=>{if(e.target.closest('.shop'))holdShop=performance.now()});
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>holdShop=0,80));
 function ui(){
   $('#sd').textContent=fmt(S.sd);$('#pearls').textContent=fmt(S.pearls);$('#lvl').textContent=S.level;
   if(S.level<3){$('#lvlbar').style.width=clamp(S.sd/LV[S.level]*100,0,100)+'%';$('#lvltxt').textContent=`${fmt(S.sd)} / ${fmt(LV[S.level])} to reach Level ${S.level+1}`}
@@ -512,7 +517,7 @@ function ui(){
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
   const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+S.mer.length+'|'+S.gems.join()+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>Math.floor(f.g*20)+'.'+f.r).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
-  if(shopDirty||sig!==lastSig){lastSig=sig;shopDirty=false;renderShop()}
+  if(performance.now()-holdShop>1500&&(shopDirty||sig!==lastSig)){lastSig=sig;shopDirty=false;renderShop()}
   if(sel)renderInfo();
 }
 function affordSig(){return[...Object.values(SP).map(s=>s.buy),300,500,25,1500,8000,5000,7500,2000,3500,25000].map(p=>S.sd>=p?1:0).join('')}
@@ -521,9 +526,10 @@ function renderShop(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
   let h='';
   if(tab==='fish'){
-    h=`<p class="note">Buy baby fish, wait until they're 100% grown, then sell them for more. Tank: <b>${S.fish.length}/${cap()}</b> fish</p><div class="cards">`+
+    const full=S.fish.length>=cap();
+    h=(full?`<p class="full"><b>Your tank is full! (${S.fish.length}/${cap()} fish)</b><br>Sell some grown fish in <button class="link" data-tab="mine">My Fish</button> or buy a Bigger Tank in <button class="link" data-tab="extras">Extras</button> to make room.</p>`:'')+`<p class="note">Buy baby fish, wait until they're 100% grown, then sell them for more. Tank: <b>${S.fish.length}/${cap()}</b> fish</p><div class="cards">`+
     Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l} (${fmt(LV[s.l-1])} sand dollars)`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
-      <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||S.fish.length>=cap()?'disabled':''}>${lock?'Locked':SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
+      <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||full?'disabled':''}>${lock?'Locked':full?'Tank full':SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
     h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
     Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?S.mer.length:S.ex[k],max=own>=e.max,p=Array.isArray(e.p)?e.p[Math.min(own,e.p.length-1)]:e.p;
@@ -597,7 +603,7 @@ function onClick(e){
   if(d.tab){tab=d.tab;resetArm=false;shopDirty=true;ui();return}
   if(d.close!==undefined){sel=null;$('#info').hidden=true;return}
   if(d.sell){sell(+d.sell);ui();return}
-  if(d.buy){const s=SP[d.buy];if(s.l>S.level||S.sd<s.buy||S.fish.length>=cap())return;S.sd-=s.buy;const f=newFish(d.buy,0,.2+R()*.6,.08);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`)}
+  if(d.buy){const s=SP[d.buy];if(S.fish.length>=cap()){toast('Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const f=newFish(d.buy,0,.2+R()*.6,.08);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`)}
   else if(d.ex&&!d.gem){const k=d.ex,e_=EX[k];
     if(k==='mermaid'){if(S.mer.length>=4||S.sd<25)return;S.sd-=25;S.mer.push({t:0,ph:R()*6});toast('A mermaid moved in! Tap her when she has a pearl.')}
     else{const own=S.ex[k];if(own>=e_.max)return;const p=Array.isArray(e_.p)?e_.p[own]:e_.p;if(S.sd<p)return;S.sd-=p;S.ex[k]++;toast(`You bought: ${e_.n.replace(/"/g,'')}!`)}}
