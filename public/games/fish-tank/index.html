@@ -163,6 +163,7 @@ const $=s=>document.querySelector(s);
 const SDI='<svg class="ico"><use href="#i-sd"/></svg>',PI_='<svg class="ico"><use href="#pearl"/></svg>';
 
 const SP={
+  snail:{n:'Sea Snail',l:1,buy:5,sell:12,grow:35,size:13,spd:.02,sw:'crawl',note:'Super cheap! Crawls on the glass eating algae.'},
   shrimp:{n:'Shrimp',l:1,buy:10,sell:25,grow:40,size:12,spd:.035,sw:'bottom',note:'Eats food that falls to the bottom!'},
   guppy:{n:'Guppy',l:1,buy:15,sell:38,grow:50,size:14,spd:.09},
   molly:{n:'Molly',l:1,buy:25,sell:60,grow:60,size:17,spd:.07},
@@ -189,7 +190,7 @@ const GEMS={
   ruby:{n:'Ruby',sd:2000,pe:5,me:0,h:5,max:3},
   sapphire:{n:'Sapphire',sd:3500,pe:8,me:0,h:7,max:3},
   emerald:{n:'Emerald',sd:5000,pe:3,me:1,h:9,max:3},
-  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:1}
+  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:3}
 };
 const CAP=[10,16,24];
 
@@ -206,10 +207,10 @@ function initFish(f){f.x=f.x??.1+R()*.8;f.y=f.y??yFor(f.sp);f.dir=R()<.5?-1:1;f.
 function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`)}
 function newFish(sp,r,x,y){const f={id:S.id++,sp,r,g:0,hunger:15,name:NAMES[Math.floor(R()*NAMES.length)],x,y};stick(f);return initFish(f)}
 const moon=()=>S.gems.includes('moon');
-const gemPos=i=>({x:.25+i*.028,y:.915+(i%2)*.025});
+const gemPos=i=>({x:.25+i*.024,y:.915+(i%2)*.025});
 function pickT(f){
   const w=SP[f.sp].sw;
-  if(moon()&&w!=='crawl'&&R()<.45){const i=S.gems.indexOf('moon'),p=gemPos(i);f.tx=clamp(p.x+(R()-.5)*.16,.05,.95);f.ty=w==='bottom'?.8:.62+R()*.14;return}
+  if(moon()&&w!=='crawl'&&R()<.45){const ms=S.gems.map((g,i)=>g==='moon'?i:-1).filter(i=>i>=0),p=gemPos(ms[Math.floor(R()*ms.length)]);f.tx=clamp(p.x+(R()-.5)*.16,.05,.95);f.ty=w==='bottom'?.8:.62+R()*.14;return}
   f.tx=.05+R()*.9;f.ty=yFor(f.sp);
 }
 S.fish.forEach(initFish);
@@ -259,6 +260,12 @@ function dPlecoFront(c,f,t){const m=1+Math.sin(t*12)*.14;c.fillStyle='#4a3a24';
   c.fillStyle='#d8b48a';ell(c,0,.34,.38*m,.3*m);c.fillStyle='#3a2414';ell(c,0,.34,.22*m,.16*m);
   c.strokeStyle='#c9a27a';c.lineWidth=.05;c.beginPath();c.moveTo(-.3,.4);c.quadraticCurveTo(-.6,.6,-.7,.5);c.moveTo(.3,.4);c.quadraticCurveTo(.6,.6,.7,.5);c.stroke()}
 const GS=[null,['#3dff9a','#b4ffd6'],['#3fc8ff','#b8eeff'],['#ffd23f','#fff3b0']];
+function dSnail(c,f,t){const w=Math.sin(t*3+f.ph)*.04;
+  c.fillStyle='#e3cfa8';c.beginPath();c.moveTo(-1,.45);c.quadraticCurveTo(-.2,.3+w,.7,.38);c.quadraticCurveTo(1.15,.4,1.05,.1);c.quadraticCurveTo(.9,-.15,.6,.05);c.lineTo(-.9,.3);c.closePath();c.fill();
+  c.strokeStyle='#e3cfa8';c.lineWidth=.08;c.lineCap='round';c.beginPath();c.moveTo(.85,.0);c.lineTo(1.05,-.45+w);c.moveTo(.72,.02);c.lineTo(.8,-.4-w);c.stroke();
+  c.fillStyle='#2a1d0e';ell(c,1.05,-.47+w,.07,.07);ell(c,.8,-.42-w,.07,.07);
+  c.fillStyle='#8b5a2b';ell(c,-.15,-.15,.62,.58);c.fillStyle='#a8703a';ell(c,-.2,-.2,.42,.38);
+  c.strokeStyle='#e0a35c';c.lineWidth=.08;c.beginPath();for(let i=0;i<=26;i++){const a=i*.42,r=.52-i*.018;i?c.lineTo(-.15+Math.cos(a)*r,-.15+Math.sin(a)*r):c.moveTo(-.15+Math.cos(a)*r,-.15+Math.sin(a)*r)}c.stroke()}
 function dShrimp(c,f,t,glow){const w=Math.sin(t*12+f.ph)*.1,gc=glow&&GS[f.r];c.strokeStyle=gc?gc[0]:'#e0574a';c.lineWidth=.06;c.lineCap='round';c.beginPath();
   for(let i=0;i<5;i++){c.moveTo(-.4+i*.22,.2);c.lineTo(-.45+i*.22+(i%2?w:-w),.55)}
   c.moveTo(.7,-.1);c.quadraticCurveTo(1.4,-.8,1.8,-.3+w);c.moveTo(.7,-.05);c.quadraticCurveTo(1.3,-.3,1.9,.1-w);c.stroke();
@@ -286,8 +293,8 @@ function dJelly(c,f,t,glow){const p=1+Math.sin(t*2.5+f.ph)*.08,col=glow?['#a6fdf
 function dStar(c,f,t){c.rotate(Math.sin(t*.5+f.ph)*.2);c.fillStyle='#ff9a3c';c.strokeStyle='#ff9a3c';c.lineWidth=.3;c.lineJoin='round';c.beginPath();
   for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.42:.95;i?c.lineTo(Math.cos(a)*r,Math.sin(a)*r):c.moveTo(Math.cos(a)*r,Math.sin(a)*r)}c.closePath();c.fill();c.stroke();
   c.fillStyle='#ffd08a';for(let i=0;i<5;i++){const a=-Math.PI/2+i*TAU/5;ell(c,Math.cos(a)*.6,Math.sin(a)*.6,.07,.07)}eye(c,-.15,-.05,.1,0);eye(c,.15,-.05,.1,0)}
-const DR={molly:dMolly,guppy:dGuppy,goldfish:dGold,pleco:dPleco,shrimp:dShrimp,puffer:dPuffer,eel:dEel,octopus:dOcto,jelly:dJelly,star:dStar};
-const FLIP=new Set(['shrimp','guppy','molly','goldfish','pleco','puffer','eel']);
+const DR={snail:dSnail,molly:dMolly,guppy:dGuppy,goldfish:dGold,pleco:dPleco,shrimp:dShrimp,puffer:dPuffer,eel:dEel,octopus:dOcto,jelly:dJelly,star:dStar};
+const FLIP=new Set(['snail','shrimp','guppy','molly','goldfish','pleco','puffer','eel']);
 
 function dMermaid(c,m,t){ // base-800 px units, origin at rock top
   c.fillStyle='#5f6c78';ell(c,0,6,34,14);c.fillStyle='#7c8995';ell(c,-4,2,28,10);
@@ -336,7 +343,7 @@ function feed(auto,dropX,dropY){
   const fx=dropX??(auto?.08:.25+R()*.5),fy=dropY??.04,n=clamp(S.fish.length*4,12,40);
   for(let i=0;i<n;i++)pellets.push({x:clamp(fx+(R()-.5)*(auto?.04:.12),.04,.96),y:clamp(fy+(R()-.5)*.03,.03,.82),vy:.05+R()*.04,life:25});
   // jellyfish and starfish are too slow to chase food, so they catch what drifts by
-  if(!sl)S.fish.forEach(f=>{if(f.sp==='jelly'||f.sp==='star')f.hunger=Math.max(0,f.hunger-55)});
+  if(!sl)S.fish.forEach(f=>{if(f.sp==='jelly'||f.sp==='star'||f.sp==='snail')f.hunger=Math.max(0,f.hunger-55)});
   if(sl&&!auto)toast("Shh! The fish are sleeping. They don't want to eat in the middle of the night.");
   else if(quick&&!auto&&now-feedWarn>8){feedWarn=now;toast('Lots of food! Uneaten food makes the water dirty...')}
 }
@@ -360,17 +367,18 @@ function update(dt){
     if(f.hunger<70&&f.g<1){f.g=Math.min(1,f.g+dt/sp.grow*(.5+hp/100));if(f.g>=1&&R()<.6)toast(`${f.name} the ${sp.n} is all grown up!`)}
     if(f.sp==='puffer'){f.pt-=dt;if(f.pt<0){f.pt=4+R()*6;f.pufT=f.pufT?0:1}f.puff+=((f.pufT||0)-f.puff)*dt*3}
     // pleco algae
-    if(f.sp==='pleco'&&f.g>=.3){
+    const pleco=f.sp==='pleco';
+    if((pleco||f.sp==='snail')&&f.g>=.3){
       if(f.mode==='swim'&&R()<dt*(f.hunger>40?2:.6)){const a=S.algae.find(a=>!S.fish.some(o=>o.claim===a.id));if(a){f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y}}
       const a=f.claim&&S.algae.find(a=>a.id===f.claim);
       if(f.mode!=='swim'&&!a){f.mode='swim';f.claim=0;pickT(f)}
-      if(f.mode==='eat'&&a){S.joy=Math.min(15,(S.joy||0)+dt*4);if(R()<dt*1.5)parts.push({x:f.x+(R()-.5)*.03,y:f.y-.05,vy:-.03,life:1.3,type:'heart'});f.hunger=Math.max(0,f.hunger-dt*10);a.r-=dt*2.2;a.m=Math.min(a.m,a.r);if(a.r<3){S.algae=S.algae.filter(x=>x!==a);f.mode='swim';f.claim=0;pickT(f)}continue}
+      if(f.mode==='eat'&&a){if(pleco)S.joy=Math.min(15,(S.joy||0)+dt*4);if(R()<dt*(pleco?1.5:.4))parts.push({x:f.x+(R()-.5)*.03,y:f.y-.05,vy:-.03,life:1.3,type:'heart'});f.hunger=Math.max(0,f.hunger-dt*10);a.r-=dt*(pleco?2.2:1);a.m=Math.min(a.m,a.r);if(a.r<3){S.algae=S.algae.filter(x=>x!==a);f.mode='swim';f.claim=0;pickT(f)}continue}
     }
     let dx=f.tx-f.x,dy=f.ty-f.y,d=Math.hypot(dx,dy);
     if(f.sp==='jelly'){f.y+=Math.sin(now*1.2+f.ph)*dt*.01}
     // swim to food: fish catch it as it falls, shrimp also eat food on the bottom
     let food=null;
-    if(!OFF&&!sleepy()&&f.mode==='swim'&&f.hunger>10&&pellets.length&&f.sp!=='jelly'&&f.sp!=='star'){
+    if(!OFF&&!sleepy()&&f.mode==='swim'&&f.hunger>10&&pellets.length&&f.sp!=='jelly'&&f.sp!=='star'&&f.sp!=='snail'){
       let bd=1e9;for(const p of pellets){if(p.eaten||(p.y>=.86&&f.sp!=='shrimp'))continue;const q=Math.hypot(p.x-f.x,p.y-f.y);if(q<bd){bd=q;food=p}}
       if(food){f.chase=1;f.tx=food.x;f.ty=food.y>=.86?.835:food.y;
         if(bd<.035+sp.size/800){food.eaten=true;f.hunger=Math.max(0,f.hunger-18)}}
@@ -468,7 +476,8 @@ function draw(t){
   if(S.ex.vacuum){const vx=.5+Math.sin(t*.25)*.42;deco(vx,.975,()=>dVac(c,t))}
   // fish
   const glows=f=>f.sp==='jelly'||(night&&f.sp==='shrimp'&&f.r>0);
-  const bodies=S.fish.filter(f=>!glows(f)&&!(f.sp==='pleco'&&f.mode==='eat'));
+  const onGlass=f=>(f.sp==='pleco'||f.sp==='snail')&&f.mode==='eat';
+  const bodies=S.fish.filter(f=>!glows(f)&&!onGlass(f));
   bodies.sort((a,b)=>a.y-b.y).forEach(f=>drawFishEnt(f,t,night));
   pellets.forEach(p=>{c.fillStyle=p.y>=.86?'#6b4422':'#8a5a2e';c.globalAlpha=p.y>=.86?clamp(p.life/6,.2,1):1;ell(c,p.x*W,p.y*H,2.4*k,2.4*k)});c.globalAlpha=1;
   c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1.2;bubbles.forEach(b=>{c.beginPath();c.arc(b.x*W,b.y*H,b.r*k,0,TAU);c.stroke()});
@@ -478,7 +487,7 @@ function draw(t){
   // algae on glass
   S.algae.forEach(a=>{const r=a.r*k*1.7,gr=c.createRadialGradient(a.x*W,a.y*H,0,a.x*W,a.y*H,r);gr.addColorStop(0,'rgba(60,140,40,.85)');gr.addColorStop(.7,'rgba(70,150,50,.55)');gr.addColorStop(1,'rgba(70,150,50,0)');c.fillStyle=gr;c.beginPath();c.arc(a.x*W,a.y*H,r,0,TAU);c.fill();
     c.fillStyle='rgba(40,110,30,.7)';for(let i=0;i<4;i++)ell(c,a.x*W+Math.cos(i*1.7+a.id)*r*.5,a.y*H+Math.sin(i*2.3+a.id)*r*.5,r*.18,r*.18)});
-  S.fish.filter(f=>f.sp==='pleco'&&f.mode==='eat').forEach(f=>drawFishEnt(f,t,night));
+  S.fish.filter(onGlass).forEach(f=>drawFishEnt(f,t,night));
   // night
   if(night){const ng=c.createLinearGradient(0,0,0,H);ng.addColorStop(0,'rgba(0,110,175,.58)');ng.addColorStop(.55,'rgba(0,72,140,.68)');ng.addColorStop(1,'rgba(2,38,92,.78)');c.fillStyle=ng;c.fillRect(0,0,W,H);
     c.fillStyle='rgba(150,220,255,.07)';for(let i=0;i<3;i++){const x=(i*.31+.12+Math.sin(t*.15+i)*.02)*W;c.beginPath();c.moveTo(x,0);c.lineTo(x+30*k,0);c.lineTo(x+90*k,H*.85);c.lineTo(x+40*k,H*.85);c.fill()}
@@ -566,7 +575,7 @@ function renderShop(){
 }
 function drawIcon(cv){const x=cv.getContext('2d'),w=cv.width,h=cv.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.translate(w/2,h/2);
   const d=cv.dataset;
-  if(d.sp){const f={ph:1,dir:1,puff:0,g:1,r:0,mode:'swim'};const s={shrimp:20,guppy:20,molly:24,goldfish:24,pleco:22,puffer:30,eel:15,octopus:26,jelly:24,star:30}[d.sp];
+  if(d.sp){const f={ph:1,dir:1,puff:0,g:1,r:0,mode:'swim'};const s={snail:28,shrimp:20,guppy:20,molly:24,goldfish:24,pleco:22,puffer:30,eel:15,octopus:26,jelly:24,star:30}[d.sp];
     if(d.sp==='octopus'||d.sp==='jelly')x.translate(0,-12);if(d.sp==='eel')x.translate(30,0);x.scale(s,s);
     if(d.st==null){DR[d.sp](x,f,.5,false);return}
     const r=+d.st;f.r=r;
@@ -586,7 +595,7 @@ function renderInfo(){
   <div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div>
   <div class="row"><button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>${grown?'Sell '+SDI+fmt(price):'Still growing'}</button><button class="small-btn" data-close>Close</button></div>`;
 }
-const PUFF={shrimp:['#ff7a6b','#ff9a88'],guppy:['#ff5a9a','#6ad3ff','#ffb84d'],molly:['#3a3650','#f6a531'],goldfish:['#ff8a1f','#ffc65a'],pleco:['#6b5434','#9a7a4e'],
+const PUFF={snail:['#8b5a2b','#e3cfa8','#c98a4a'],shrimp:['#ff7a6b','#ff9a88'],guppy:['#ff5a9a','#6ad3ff','#ffb84d'],molly:['#3a3650','#f6a531'],goldfish:['#ff8a1f','#ffc65a'],pleco:['#6b5434','#9a7a4e'],
   puffer:['#e8d27a','#fff6dc'],eel:['#2f6b40','#cfe08a'],octopus:['#e0567a','#f08aa6'],jelly:['#e1aaff','#ffbee6'],star:['#ff9a3c','#ffd08a']};
 function shiftHex(hex,deg,sat=1,lit=1){let[r,g,b]=[1,3,5].map(i=>parseInt(hex.substr(i,2),16)/255);const mx=Math.max(r,g,b),mn=Math.min(r,g,b);let h=0,s_=0,l=(mx+mn)/2;
   if(mx!==mn){const d=mx-mn;s_=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}
@@ -636,13 +645,14 @@ cv.addEventListener('pointerdown',e=>{
   sel=best?best.id:null;if(!best)$('#info').hidden=true;else renderInfo();
 });
 function sendPleco(a){
-  const pl=S.fish.filter(f=>f.sp==='pleco');
-  if(!pl.length){toast('Buy a pleco in the shop. Plecos love to eat algae!');return}
-  if(pl.some(f=>f.claim===a.id)){toast('A pleco is already on it!');return}
-  const big=pl.filter(f=>f.g>=.3);if(!big.length){toast('Your pleco is too little to eat algae yet.');return}
-  big.sort((p,q)=>(p.mode==='eat')-(q.mode==='eat')||Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y));
-  const f=big[0];f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y;
-  parts.push({x:a.x,y:a.y-.05,vy:-.02,life:1.2,type:'text',txt:'Here, pleco!'});toast(`${f.name} the Pleco is coming to eat the algae!`);
+  const eaters=S.fish.filter(f=>f.sp==='pleco'||f.sp==='snail');
+  if(!eaters.length){toast('Buy a pleco or a sea snail. They love to eat algae!');return}
+  if(eaters.some(f=>f.claim===a.id)){toast('Someone is already eating that algae!');return}
+  const big=eaters.filter(f=>f.g>=.3);if(!big.length){toast('Your algae eaters are too little to eat algae yet.');return}
+  // plecos come first, then the closest snail
+  big.sort((p,q)=>(q.sp==='pleco')-(p.sp==='pleco')||(p.mode==='eat')-(q.mode==='eat')||Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(q.x-a.x,q.y-a.y));
+  const f=big[0],nm=SP[f.sp].n;f.claim=a.id;f.mode='go';f.tx=a.x;f.ty=a.y;
+  parts.push({x:a.x,y:a.y-.05,vy:-.02,life:1.2,type:'text',txt:f.sp==='pleco'?'Here, pleco!':'Here, snail!'});toast(`${f.name} the ${nm} is coming to eat the algae!`);
 }
 function levelUp(){
   const nf=Object.values(SP).filter(s=>s.l===S.level).map(s=>s.n);const m=$('#modal');
