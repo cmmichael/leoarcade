@@ -96,6 +96,7 @@ h1 span{color:#ffd166}
 .grp{margin:6px 0 2px;font-size:19px;display:flex;align-items:center;gap:8px}.grp .rar{font-size:14px;padding:1px 8px}
 .sgrp{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin:4px 2px 0;font-weight:800}
 .sgrp .buy{font-size:13px;min-height:36px;padding:2px 10px}
+.buy.off{width:100%;min-height:48px;font-size:16px;margin-bottom:8px}
 .small-btn{background:var(--sand2);color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px}
 #modal{position:fixed;inset:0;background:rgba(3,20,35,.7);display:grid;place-items:center;z-index:9;padding:16px}
 #modal .box{background:var(--sand);color:var(--ink);border-radius:24px;padding:22px;max-width:420px;text-align:center;border:5px solid #ffd166;animation:pop .4s}
@@ -620,6 +621,8 @@ function renderShop(){
       return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.filter(Boolean).length}/4`}</small></h4><div class="stk">`+
       [0,1,2,3].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
   }else{
+    const plan=sellOffPlan(),pv=plan.reduce((t,f)=>t+SP[f.sp].sell*RM[f.r],0);
+    const offBtn=plan.length?`<button class="buy sell off" data-selloff>${offArm?`Tap again: sell ${plan.length} fish for +${fmt(pv)}`:`Sell off: keep the best 2 of each kind (+${fmt(pv)})`}</button>`:'';
     // grouped: Legendary at the top down to Common, then by kind of fish (shop order), most grown first
     const kinds=Object.keys(SP);let body='';
     for(let r=3;r>=0;r--){const inR=S.fish.filter(f=>f.r===r);if(!inR.length)continue;
@@ -628,7 +631,7 @@ function renderShop(){
         body+=`<div class="sgrp"><span>${SP[k].n} × ${g.length}</span>${sellable.length?`<button class="buy sell" data-sellgrp="${k}:${r}">Sell ${sellable.length} grown, keep 2 (+${fmt(sellable.length*SP[k].sell*RM[r])})</button>`:''}</div>`+g.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini" data-fid="${f.id}"><div><b>${f.name}</b>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small class="gt">${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
       <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join('');}
     }
-    h=`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies!</p>
+    h=offBtn+`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies!</p>
     <div class="cards">${body||'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
     <p style="margin:10px 0 0"><button class="small-btn" id="reset">${resetArm?'Tap again to start over':'Start a new game'}</button></p>`;
   }
@@ -675,7 +678,9 @@ function puff(f){
 }
 function sell(id){const f=S.fish.find(f=>f.id===id);if(!f||f.g<1)return;puff(f);const p=SP[f.sp].sell*RM[f.r];S.sd+=p;S.fish=S.fish.filter(x=>x!==f);if(sel===id)sel=null;
   parts.push({x:f.x,y:f.y,vy:-.04,life:1.5,type:'text',txt:'+'+fmt(p)});toast(`Sold ${f.name} for ${fmt(p)} sand dollars!`);shopDirty=true;save()}
-let resetArm=false;
+let resetArm=false,offArm=false;
+// Sell off: for every kind of fish keep the 2 most valuable (rarest, then most grown) and sell every other grown fish
+function sellOffPlan(){const out=[];for(const k of Object.keys(SP)){const g=S.fish.filter(f=>f.sp===k).sort((a,b)=>b.r-a.r||b.g-a.g);out.push(...g.slice(2).filter(f=>f.g>=1))}return out}
 function onClick(e){
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.tab){tab=d.tab;resetArm=false;shopDirty=true;ui();return}
@@ -683,6 +688,10 @@ function onClick(e){
   if(d.view!=null){view=+d.view;sel=null;$('#info').hidden=true;ui();return}
   if(d.move){const f=S.fish.find(x=>x.id===+d.move),to=+d.to;if(f&&(f.sp==='snail'||fishIn(to)<tankCap(to))){f.tk=to;f.mode='swim';f.claim=0;f.chase=0;pickT(f);toast(`${f.name} moved to Tank ${to+1}!`);sel=null;$('#info').hidden=true;save();ui()}return}
   if(d.sell){sell(+d.sell);ui();return}
+  if(d.selloff!==undefined){if(!offArm){offArm=true;shopDirty=true;ui();setTimeout(()=>{if(offArm){offArm=false;shopDirty=true}},4000);return}
+    offArm=false;const go=sellOffPlan();if(!go.length)return;let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f)&&go.length<40)puff(f)}
+    const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;S.sd+=tot;
+    toast(`Sold ${go.length} fish for ${fmt(tot)} sand dollars! You kept the best 2 of each kind.`);shopDirty=true;save();ui();return}
   if(d.sellgrp){const[k,rs]=d.sellgrp.split(':'),r=+rs,g=S.fish.filter(f=>f.sp===k&&f.r===r).sort((a,b)=>b.g-a.g),go=g.filter(f=>f.g>=1).slice(2);if(!go.length)return;
     let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f))puff(f)}const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;
     S.sd+=tot;toast(`Sold ${go.length} ${RN[r]} ${SP[k].n}${go.length>1?'s':''} for ${fmt(tot)} sand dollars!`);shopDirty=true;save();ui();return}
