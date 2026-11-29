@@ -100,6 +100,8 @@ h1 span{color:#ffd166}
 .small-btn{background:var(--sand2);color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px}
 #modal{position:fixed;inset:0;background:rgba(3,20,35,.7);display:grid;place-items:center;z-index:9;padding:16px}
 #modal .box{background:var(--sand);color:var(--ink);border-radius:24px;padding:22px;max-width:420px;text-align:center;border:5px solid #ffd166;animation:pop .4s}
+#modal .big{width:150px;height:175px;display:block;margin:0 auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+.trophy{display:flex;align-items:center;gap:6px;background:linear-gradient(90deg,#f5a623,#ffd84d);color:#5a3a00;font-weight:800;padding:2px 12px 2px 6px;font-size:15px}.trophy svg{width:28px;height:32px}
 #modal h3{margin:0;font-size:40px;line-height:1.05;color:var(--coral)}
 #modal p{font-size:18px}
 #modal button{background:var(--coral);color:#fff;font-weight:800;font-size:20px;padding:4px 26px}
@@ -114,6 +116,13 @@ h1 span{color:#ffd166}
   <symbol id="i-sd" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#f3e2bf" stroke="#c9a978" stroke-width="1.5"/><g fill="#c9a978"><ellipse cx="12" cy="6.5" rx="1.4" ry="3.2"/><ellipse cx="12" cy="6.5" rx="1.4" ry="3.2" transform="rotate(72 12 12)"/><ellipse cx="12" cy="6.5" rx="1.4" ry="3.2" transform="rotate(144 12 12)"/><ellipse cx="12" cy="6.5" rx="1.4" ry="3.2" transform="rotate(216 12 12)"/><ellipse cx="12" cy="6.5" rx="1.4" ry="3.2" transform="rotate(288 12 12)"/></g><circle cx="12" cy="12" r="1.3" fill="#c9a978"/></symbol>
   <symbol id="pearl" viewBox="0 0 24 24"><defs><radialGradient id="pg" cx=".35" cy=".35"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1ecf7"/><stop offset="1" stop-color="#c8bcd9"/></radialGradient></defs><circle cx="12" cy="12" r="10" fill="url(#pg)" stroke="#b9acd0"/></symbol>
   <symbol id="i-fish" viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-3l5-3-1 6 1 6-5-3c-4 3-10 2-13-3z" fill="#ffb347" stroke="#e86f0a"/><circle cx="7.5" cy="11" r="1.3" fill="#2a1d0e"/></symbol>
+  <symbol id="trophy" viewBox="0 0 120 140"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#f5b52e"/><stop offset=".45" stop-color="#ffe58a"/><stop offset="1" stop-color="#d9901a"/></linearGradient></defs>
+    <path d="M28 18 C8 18 6 52 34 58" fill="none" stroke="url(#tg)" stroke-width="8" stroke-linecap="round"/><path d="M92 18 C112 18 114 52 86 58" fill="none" stroke="url(#tg)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M26 10 H94 V40 C94 64 78 76 60 78 C42 76 26 64 26 40 Z" fill="url(#tg)" stroke="#b8761a" stroke-width="2"/>
+    <path d="M40 40 C48 30 64 30 72 38 L82 32 L80 44 L82 56 L72 50 C64 58 48 58 40 48 Z" fill="#4fc3e8" stroke="#1d6f9e" stroke-width="2"/><circle cx="47" cy="42" r="2.6" fill="#0b3954"/>
+    <rect x="53" y="78" width="14" height="18" fill="url(#tg)"/><rect x="34" y="96" width="52" height="12" rx="3" fill="url(#tg)" stroke="#b8761a" stroke-width="2"/>
+    <rect x="26" y="108" width="68" height="24" rx="4" fill="#6b3e1a"/><rect x="34" y="113" width="52" height="14" rx="2" fill="#ffe58a"/>
+    <path d="M18 6l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#fff6c2"/><path d="M104 4l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" fill="#fff6c2"/></symbol>
   <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd166"/><g stroke="#ffd166" stroke-width="2" stroke-linecap="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></g></symbol>
   <symbol id="moon" viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3z" fill="#dfe6ff"/></symbol>
 </svg>
@@ -121,6 +130,7 @@ h1 span{color:#ffd166}
   <a class="homelink" href="/">&larr; Leo&rsquo;s Arcade</a>
   <header>
     <h1>Leo's <span>Fish Tank</span></h1>
+    <button id="trophyBtn" class="trophy" hidden><svg><use href="#trophy"/></svg>Master Fish Keeper</button>
     <div class="hud">
       <div class="stat"><div class="v"><svg class="ico"><use href="#i-sd"/></svg><span id="sd">100</span></div><small>sand dollars</small></div>
       <div class="stat"><div class="v"><svg class="ico"><use href="#pearl"/></svg><span id="pearls">0</span></div><small>pearls</small></div>
@@ -228,7 +238,11 @@ const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify({
 
 function yFor(sp){const w=SP[sp].sw;return w==='bottom'?.78+R()*.05:w==='float'?.14+R()*.5:.14+R()*.6}
 function initFish(f){f.tk=f.tk||0;if(f.tk>=tankCount())f.tk=0;f.x=f.x??.1+R()*.8;f.y=f.y??yFor(f.sp);f.dir=R()<.5?-1:1;f.ph=R()*6;f.mode='swim';f.puff=0;f.pt=3+R()*5;pickT(f);return f}
-function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`)}
+function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`);if(f.r===3)checkWin()}
+// collect a Legendary of every fish in the Fish Book to win the Master Fish Keeper Trophy
+const allLegends=()=>Object.keys(SP).every(k=>(S.book[k]||[])[3]);
+let pendingWin=false;
+function checkWin(){if(S.won||!allLegends())return;S.won=Date.now();pendingWin=true}
 function newFish(sp,r,x,y,tk=0){const f={id:S.id++,sp,r,g:0,hunger:15,name:NAMES[Math.floor(R()*NAMES.length)],x,y,tk};stick(f);return initFish(f)}
 const moon=()=>allGems().includes('moon');
 // gems sit in up to two rows on the sand between the chest and the mermaids
@@ -431,7 +445,8 @@ function update(dt){
     if(f.r===3&&R()<dt*2.5)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.03,vy:-.02,life:1,type:'spark'});
   }
   // breeding
-  breedT+=dt;if(breedT>25){breedT=0;breed(hp)}
+  // every Moonstone makes babies come sooner (10 Moonstones: twice as often)
+  breedT+=dt;if(breedT>25/(1+allGems().filter(g=>g==='moon').length*.1)){breedT=0;breed(hp)}
   // mermaids
   S.mer.forEach(m=>{m.t=Math.min(30,(m.t||0)+dt);m.b=Math.max(0,(m.b||0)-dt);m.bt=(m.bt??R()*8)-dt;
     if(m.bt<0){m.bt=6+R()*8;m.b=1;if((m.tk||0)!==view||OFF)return;const x=MX[merOf(view).indexOf(m)];for(let k=0;k<6;k++)bubbles.push({x:x+(W/800)/W,y:(H*.86-51*(W/800))/H,r:1.5+R()*3,v:.05+R()*.05,dx:(R()-.5)*.01});parts.push({x:x+.03,y:.66,vy:-.02,life:1.4,type:'text',txt:'burp!'})}});
@@ -461,7 +476,8 @@ function breed(hp){
     const ad=S.fish.filter(f=>f.sp===sp&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
     if(R()>(hp/100)**2*.35)continue;
     const trio=[0,1,2].map(r=>ad.find(f=>f.r===r));
-    if(trio.every(Boolean)&&R()<hp/100*.8){
+    const mc=allGems().filter(g=>g==='moon').length;
+    if(trio.every(Boolean)&&R()<Math.min(1,hp/100*.8+mc*.02)){
       const [x,y,z]=trio,baby=newFish(sp,3,(x.x+y.x+z.x)/3,(x.y+y.y+z.y)/3,sp==='snail'?x.tk||0:tankWithRoom(x.tk||0));S.fish.push(baby);
       for(let i=0;i<10;i++)parts.push({x:baby.x+(R()-.5)*.08,y:baby.y,vy:-.03-R()*.03,life:2,type:i%2?'heart':'spark'});
       toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;return;
@@ -469,7 +485,9 @@ function breed(hp){
     let a,b;for(let r=3;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
     if(!a){ad.sort((x,y)=>y.r-x.r);a=ad[0];b=ad[1]}
     // two Legendaries always make a Legendary; other pairs can go up to Rare
-    let r=Math.min(a.r,b.r);if(r<2&&R()<hp/100*.4)r++;
+    // Moonstones also make it more likely a baby comes out one step rarer
+    // with Moonstones in the game, two Rares can also have a Legendary (more Moonstones, better odds)
+    let r=Math.min(a.r,b.r);if(r<2&&R()<Math.min(.95,hp/100*.4+mc*.05))r++;else if(r===2&&mc&&R()<Math.min(.9,mc*.07))r=3;
     const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2,sp==='snail'?a.tk||0:tankWithRoom(a.tk||0));S.fish.push(baby);
     for(let i=0;i<5;i++)parts.push({x:baby.x+(R()-.5)*.05,y:baby.y,vy:-.03-R()*.02,life:1.5,type:'heart'});
     toast(`${a.name} and ${b.name} had a baby ${SP[sp].n}!`+(r>0?` It's ${RN[r].toUpperCase()}!`:''));
@@ -578,6 +596,7 @@ let tab='fish',shopDirty=true,lastSig='',holdShop=-1e9;
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.shop'))holdShop=performance.now()});
 for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>holdShop=-1e9,80));
 function ui(){
+  $('#trophyBtn').hidden=!S.won;if(pendingWin&&!OFF&&$('#modal').hidden){pendingWin=false;winGame()}
   $('#sd').textContent=fmt(S.sd);$('#pearls').textContent=fmt(S.pearls);
   {const tc=tankCount(),tb=$('#tanks');if(view>=tc)view=0;tb.hidden=tc<2;const ts=tc<2?'':[...Array(tc).keys()].map(i=>`${i}:${fishIn(i)}/${tankCap(i)}:${i===view}`).join();
     if(tb.dataset.s!==ts){tb.dataset.s=ts;tb.innerHTML=[...Array(tc).keys()].map(i=>`<button data-view="${i}" aria-pressed="${i===view}">Tank ${i+1} · ${fishIn(i)}/${tankCap(i)}</button>`).join('')}}
@@ -612,7 +631,7 @@ function renderShop(){
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${desc}</small>${have}</div>
       <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}${k==='chest'&&own?chestTradeBtn():''}</div></div>`}).join('')+'</div>';
   }else if(tab==='gems'){
-    h=`<p class="note">${tankCount()>1?`<b>Gems go into the tank you're looking at (Tank ${view+1}).</b> `:''}Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Gems sell back for half their sand dollar price.</p><div class="cards">`+
+    h=`<p class="note">${tankCount()>1?`<b>Gems go into the tank you're looking at (Tank ${view+1}).</b> `:''}Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Every Moonstone also makes babies come faster and more likely to be rarer, and lets two Rares have a Legendary baby. Gems sell back for half their sand dollar price.</p><div class="cards">`+
     Object.entries(GEMS).map(([k,g])=>{const own=gemsOf(view).filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
       return`<div class="card"><canvas data-gem="${k}" width="152" height="96"></canvas><div><b>${g.n}</b><small>+${g.h}% happy · you have ${own}/${g.max}</small></div>
       <div class="btns"><button class="buy" data-gem="${k}" data-pay="sd" ${max||S.sd<g.sd?'disabled':''}>${SDI+fmt(g.sd)}</button>
@@ -622,6 +641,7 @@ function renderShop(){
     h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more! Once you have two Legendaries of a kind, they'll keep making Legendary babies.</p>
     <div class="prog">Stickers<div class="gbar"><i style="width:${got/all.length/4*100}%"></i></div>${got}/${all.length*4}</div>
     <div class="prog">Legendary<div class="gbar gold"><i style="width:${leg/all.length*100}%"></i></div>${leg}/${all.length}</div>
+    <p class="note">${S.won?'<b>You won the Master Fish Keeper Trophy!</b> You collected every Legendary fish.':`Collect a Legendary of every fish (${leg}/${all.length}) to <b>win the game</b> and earn the Master Fish Keeper Trophy!`}</p>
     ${S.level<3?`<p class="note"><b>Level ${S.level} Legendaries: ${legHave(S.level)}/${levelFish(S.level).length}.</b> Collect them all to jump to Level ${S.level+1}!</p>`:''}
     <div class="cards">`+all.map(k=>{const s=SP[k],b=S.book[k]||[0,0,0,0],lock=s.l>S.level;
       return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.filter(Boolean).length}/4`}</small></h4><div class="stk">`+
@@ -637,7 +657,7 @@ function renderShop(){
         body+=`<div class="sgrp"><span>${SP[k].n} × ${g.length}</span>${sellable.length?`<button class="buy sell" data-sellgrp="${k}:${r}">Sell ${sellable.length} grown, keep 2 (+${fmt(sellable.length*SP[k].sell*RM[r])})</button>`:''}</div>`+g.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini" data-fid="${f.id}"><div><b>${f.name}</b>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small class="gt">${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
       <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join('');}
     }
-    h=offBtn+`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies!</p>
+    h=offBtn+`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies! With Moonstones, two Rares can have a Legendary too.</p>
     <div class="cards">${body||'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
     <p style="margin:10px 0 0"><button class="small-btn" id="reset">${resetArm?'Tap again to start over':'Start a new game'}</button></p>`;
   }
@@ -778,6 +798,7 @@ function catchUp(sec){
   if(grown)lines.push(`<b>${grown}</b> fish grew up and can be sold.`);
   const newSt=new Set(born.filter(f=>!bookBefore.has(f.sp+f.r)).map(f=>f.sp+f.r)).size;if(newSt)lines.push(`<b>${newSt}</b> new sticker${newSt>1?'s':''} in your Fish Book!`);
   if(awayLv)lines.push(`You reached <b>Level ${S.level}</b>! New fish are in the shop.`);
+  if(pendingWin){pendingWin=false;lines.unshift('<b>You collected every Legendary fish and WON the Master Fish Keeper Trophy!</b>')}
   if(hungry&&!sleepy())lines.push(`${hungry} fish ${hungry>1?'are':'is'} hungry. Feed them!`);
   if(!S.ex.feeder)lines.push('Tip: an Auto Feeder keeps fish eating (and breeding) while you are away.');
   else if(!S.ex.vacuum&&S.dirt>40)lines.push('Tip: an Auto Vacuum keeps the tank clean while you are away.');
@@ -787,6 +808,13 @@ function catchUp(sec){
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){catchUp((Date.now()-hiddenAt)/1000);hiddenAt=0;last=performance.now();ui()}});
 addEventListener('pagehide',save);
+function winGame(){
+  const m=$('#modal');m.innerHTML=`<div class="box"><svg class="big"><use href="#trophy"/></svg><h3>You win!</h3><p>You collected a Legendary of every fish in the Fish Book. You are a <b>Master Fish Keeper!</b></p><p>Your trophy is next to the title. Keep playing as long as you like!</p><button id="ok">Keep playing</button></div>`;m.hidden=false;
+  $('#ok').onclick=()=>{m.hidden=true};for(let i=0;i<60;i++)parts.push({x:R(),y:.2+R()*.6,vy:-.04-R()*.04,life:2.5,type:i%3?'spark':'heart'});save();
+}
+$('#trophyBtn').addEventListener('click',winGame);
+// fish already in the tank count too (for players who had every Legendary before the trophy existed)
+checkWin();
 if(S.saved)catchUp((Date.now()-S.saved)/1000);
 if(!S.fish.length&&S.sd<=100)setTimeout(()=>toast('Welcome! Buy your first fish in the shop.'),600);
 ui();requestAnimationFrame(loop);
