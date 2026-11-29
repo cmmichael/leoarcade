@@ -512,16 +512,18 @@ function update(dt){
   if(isNight()&&S.lights&&nightTold!==1){nightTold=1;toast("It's nighttime! Turn off the lights"+(S.fish.some(f=>f.sp==='jelly')?' to see the jellyfish glow.':'.'))}
   if(!isNight()&&nightTold!==0){if(nightTold===1&&!S.lights)toast('Good morning! Time to turn the lights on.');nightTold=0}
 }
-function breed(hp){
-  // at most one baby each time, from a random kind of fish
+// each tank breeds on its own: parents must be in the same tank and the baby stays there (if there's room)
+function breed(hp){for(let tk=0;tk<tankCount();tk++)breedIn(tk,hp)}
+function breedIn(tk,hp){
+  // at most one baby per tank each time, from a random kind of fish
   for(const sp of Object.keys(SP).sort(()=>R()-.5)){
     if(!roomFor(sp))continue;
-    const ad=S.fish.filter(f=>f.sp===sp&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
+    const ad=S.fish.filter(f=>f.sp===sp&&(f.tk||0)===tk&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
     if(R()>(hp/100)**2*.35)continue;
     const trio=[0,1,2].map(r=>ad.find(f=>f.r===r));
     const mc=allGems().filter(g=>g==='moon').length;
     if(trio.every(Boolean)&&R()<Math.min(1,hp/100*.8+mc*.02)){
-      const [x,y,z]=trio,baby=newFish(sp,3,(x.x+y.x+z.x)/3,(x.y+y.y+z.y)/3,sp==='snail'?x.tk||0:tankWithRoom(x.tk||0));S.fish.push(baby);
+      const [x,y,z]=trio,baby=newFish(sp,3,(x.x+y.x+z.x)/3,(x.y+y.y+z.y)/3,sp==='snail'?tk:tankWithRoom(tk));S.fish.push(baby);
       for(let i=0;i<10;i++)parts.push({x:baby.x+(R()-.5)*.08,y:baby.y,vy:-.03-R()*.03,life:2,type:i%2?'heart':'spark'});
       toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;return;
     }
@@ -531,7 +533,7 @@ function breed(hp){
     // Moonstones also make it more likely a baby comes out one step rarer
     // with Moonstones in the game, two Rares can also have a Legendary (more Moonstones, better odds)
     let r=Math.min(a.r,b.r);if(r<2&&R()<Math.min(.95,hp/100*.4+mc*.05))r++;else if(r===2&&mc&&R()<Math.min(.9,mc*.07))r=3;
-    const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2,sp==='snail'?a.tk||0:tankWithRoom(a.tk||0));S.fish.push(baby);
+    const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2,sp==='snail'?tk:tankWithRoom(tk));S.fish.push(baby);
     for(let i=0;i<5;i++)parts.push({x:baby.x+(R()-.5)*.05,y:baby.y,vy:-.03-R()*.02,life:1.5,type:'heart'});
     toast(`${a.name} and ${b.name} had a baby ${SP[sp].n}!`+(r>0?` It's ${RN[r].toUpperCase()}!`:''));
     shopDirty=true;return;
