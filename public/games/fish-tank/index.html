@@ -280,10 +280,10 @@ const SPR=new Map(),BG={key:''};
 // water and sand don't move, so they're painted once and copied each frame
 // Tank themes: buy once, use in any tank
 const THEMES={classic:{n:'Classic Tank',p:0,d:'The original blue tank with swaying kelp.'},
-  reef:{n:'Coral Reef',p:500000,d:'Turquoise water, pink and orange coral and white sand with shells.'},
-  city:{n:'Sunken City',p:2000000,d:'Mysterious ruins with old columns and arches deep under the sea.'},
-  deep:{n:'Glowing Deep Sea',p:5000000,d:'Dark water with glowing anemones and twinkling lights.'},
-  space:{n:'Outer Space',p:10000000,d:'Stars, planets and moon sand. Fish in space!'}};
+  reef:{n:'Coral Reef',p:100000,d:'Turquoise water, pink and orange coral and white sand with shells.'},
+  city:{n:'Sunken City',p:200000,d:'Mysterious ruins with old columns and arches deep under the sea.'},
+  deep:{n:'Glowing Deep Sea',p:300000,d:'Dark water with glowing anemones and twinkling lights.'},
+  space:{n:'Outer Space',p:500000,d:'Stars, planets and moon sand. Fish in space!'}};
 const themeOf=tk=>(S.th||{})[tk]||'classic';
 function paintWater(x,th,dq,k){
   const G=(a,b)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,W,H)};
