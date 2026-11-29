@@ -93,6 +93,9 @@ h1 span{color:#ffd166}
 .prog .gbar.gold i{background:linear-gradient(90deg,#f5a623,#ffd84d)}
 .full{background:#ffe1d6;border:2px solid var(--coral);color:#8a2a12;border-radius:12px;padding:8px 10px;margin:0 0 8px;font-size:14px;line-height:1.35}
 .link{background:none;min-height:0;padding:0;color:#c0391b;font-weight:800;text-decoration:underline}
+.grp{margin:6px 0 2px;font-size:19px;display:flex;align-items:center;gap:8px}.grp .rar{font-size:14px;padding:1px 8px}
+.sgrp{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin:4px 2px 0;font-weight:800}
+.sgrp .buy{font-size:13px;min-height:36px;padding:2px 10px}
 .small-btn{background:var(--sand2);color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px}
 #modal{position:fixed;inset:0;background:rgba(3,20,35,.7);display:grid;place-items:center;z-index:9;padding:16px}
 #modal .box{background:var(--sand);color:var(--ink);border-radius:24px;padding:22px;max-width:420px;text-align:center;border:5px solid #ffd166;animation:pop .4s}
@@ -424,7 +427,7 @@ function update(dt){
     if(f.r===3&&R()<dt*2.5)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.03,vy:-.02,life:1,type:'spark'});
   }
   // breeding
-  breedT+=dt;if(breedT>15){breedT=0;breed(hp)}
+  breedT+=dt;if(breedT>25){breedT=0;breed(hp)}
   // mermaids
   S.mer.forEach((m,i)=>{m.t=Math.min(30,(m.t||0)+dt);m.b=Math.max(0,(m.b||0)-dt);m.bt=(m.bt??R()*8)-dt;
     if(m.bt<0){m.bt=6+R()*8;m.b=1;const x=MX[i];for(let k=0;k<6;k++)bubbles.push({x:x+(W/800)/W,y:(H*.86-51*(W/800))/H,r:1.5+R()*3,v:.05+R()*.05,dx:(R()-.5)*.01});parts.push({x:x+.03,y:.66,vy:-.02,life:1.4,type:'text',txt:'burp!'})}});
@@ -448,15 +451,16 @@ function update(dt){
   if(!isNight()&&nightTold!==0){if(nightTold===1&&!S.lights)toast('Good morning! Time to turn the lights on.');nightTold=0}
 }
 function breed(hp){
-  for(const sp of Object.keys(SP)){
+  // at most one baby each time, from a random kind of fish
+  for(const sp of Object.keys(SP).sort(()=>R()-.5)){
     if(!roomFor(sp))continue;
     const ad=S.fish.filter(f=>f.sp===sp&&f.g>=1&&f.hunger<70);if(ad.length<2)continue;
-    if(R()>(hp/100)**2*.55)continue;
+    if(R()>(hp/100)**2*.35)continue;
     const trio=[0,1,2].map(r=>ad.find(f=>f.r===r));
     if(trio.every(Boolean)&&R()<hp/100*.8){
       const [x,y,z]=trio,baby=newFish(sp,3,(x.x+y.x+z.x)/3,(x.y+y.y+z.y)/3,sp==='snail'?x.tk||0:tankWithRoom(x.tk||0));S.fish.push(baby);
       for(let i=0;i<10;i++)parts.push({x:baby.x+(R()-.5)*.08,y:baby.y,vy:-.03-R()*.03,life:2,type:i%2?'heart':'spark'});
-      toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;continue;
+      toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;return;
     }
     let a,b;for(let r=3;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
     if(!a){ad.sort((x,y)=>y.r-x.r);a=ad[0];b=ad[1]}
@@ -465,7 +469,7 @@ function breed(hp){
     const baby=newFish(sp,r,(a.x+b.x)/2,(a.y+b.y)/2,sp==='snail'?a.tk||0:tankWithRoom(a.tk||0));S.fish.push(baby);
     for(let i=0;i<5;i++)parts.push({x:baby.x+(R()-.5)*.05,y:baby.y,vy:-.03-R()*.02,life:1.5,type:'heart'});
     toast(`${a.name} and ${b.name} had a baby ${SP[sp].n}!`+(r>0?` It's ${RN[r].toUpperCase()}!`:''));
-    shopDirty=true;
+    shopDirty=true;return;
   }
 }
 const MX=[.9,.78,.66,.54];
@@ -578,8 +582,9 @@ function ui(){
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
-  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+S.mer.length+'|'+S.gems.join()+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>Math.floor(f.g*20)+'.'+f.r+'.'+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
+  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+S.mer.length+'|'+S.gems.join()+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
   if(performance.now()-holdShop>1500&&(shopDirty||sig!==lastSig)){lastSig=sig;shopDirty=false;renderShop()}
+  if(tab==='mine')document.querySelectorAll('#shopBody .mini[data-fid]').forEach(el=>{const f=S.fish.find(x=>x.id===+el.dataset.fid);if(!f||f.g>=1)return;const p=Math.floor(f.g*100);el.querySelector('.gbar i').style.width=p+'%';el.querySelector('.gt').textContent=p+'% grown'});
   if(sel)renderInfo();
 }
 function affordSig(){return[...Object.values(SP).map(s=>s.buy),300,500,25,1500,8000,5000,7500,2000,3500,25000].map(p=>S.sd>=p?1:0).join('')}
@@ -615,13 +620,21 @@ function renderShop(){
       return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.filter(Boolean).length}/4`}</small></h4><div class="stk">`+
       [0,1,2,3].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
   }else{
-    const list=[...S.fish].sort((a,b)=>b.r-a.r||b.g-a.g||SP[a.sp].n.localeCompare(SP[b.sp].n));
-    h=`<p class="note">Two grown fish of the same kind in a happy tank make babies. Babies can be rarer: Common → Uncommon → Rare. To make your first <b>Legendary</b>, grow a Common, an Uncommon and a Rare of the same kind together. Two Legendaries always have Legendary babies, so keep a pair! Rarer fish sell for way more!</p>
-    <div class="cards">${list.length?list.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini"><div><b>${f.name}</b> <small>the ${s.n}</small> <span class="rar r${f.r}">${RN[f.r]}</span>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small>${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
-      <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join(''):'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
+    // grouped: Legendary at the top down to Common, then by kind of fish (shop order), most grown first
+    const kinds=Object.keys(SP);let body='';
+    for(let r=3;r>=0;r--){const inR=S.fish.filter(f=>f.r===r);if(!inR.length)continue;
+      body+=`<h3 class="grp"><span class="rar r${r}">${RN[r]}</span> ${inR.length} fish</h3>`;
+      for(const k of kinds){const g=inR.filter(f=>f.sp===k).sort((a,b)=>b.g-a.g);if(!g.length)continue;const sellable=g.filter(f=>f.g>=1).slice(2);
+        body+=`<div class="sgrp"><span>${SP[k].n} × ${g.length}</span>${sellable.length?`<button class="buy sell" data-sellgrp="${k}:${r}">Sell ${sellable.length} grown, keep 2 (+${fmt(sellable.length*SP[k].sell*RM[r])})</button>`:''}</div>`+g.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini" data-fid="${f.id}"><div><b>${f.name}</b>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small class="gt">${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
+      <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join('');}
+    }
+    h=`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies!</p>
+    <div class="cards">${body||'<p class="note">No fish yet. Visit the Fish tab!</p>'}</div>
     <p style="margin:10px 0 0"><button class="small-btn" id="reset">${resetArm?'Tap again to start over':'Start a new game'}</button></p>`;
   }
+  const oc=$('#shopBody .cards'),keep=oc&&renderShop.tab===tab?oc.scrollTop:0,wy=scrollY;renderShop.tab=tab;
   $('#shopBody').innerHTML=h;
+  const nc=$('#shopBody .cards');if(nc)nc.scrollTop=keep;if(Math.abs(scrollY-wy)>1)scrollTo(0,wy);
   document.querySelectorAll('#shopBody canvas').forEach(drawIcon);
 }
 function drawIcon(cv){const x=cv.getContext('2d'),w=cv.width,h=cv.height;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,w,h);x.translate(w/2,h/2);
@@ -670,6 +683,9 @@ function onClick(e){
   if(d.view!=null){view=+d.view;sel=null;$('#info').hidden=true;ui();return}
   if(d.move){const f=S.fish.find(x=>x.id===+d.move),to=+d.to;if(f&&(f.sp==='snail'||fishIn(to)<tankCap(to))){f.tk=to;f.mode='swim';f.claim=0;f.chase=0;pickT(f);toast(`${f.name} moved to Tank ${to+1}!`);sel=null;$('#info').hidden=true;save();ui()}return}
   if(d.sell){sell(+d.sell);ui();return}
+  if(d.sellgrp){const[k,rs]=d.sellgrp.split(':'),r=+rs,g=S.fish.filter(f=>f.sp===k&&f.r===r).sort((a,b)=>b.g-a.g),go=g.filter(f=>f.g>=1).slice(2);if(!go.length)return;
+    let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f))puff(f)}const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;
+    S.sd+=tot;toast(`Sold ${go.length} ${RN[r]} ${SP[k].n}${go.length>1?'s':''} for ${fmt(tot)} sand dollars!`);shopDirty=true;save();ui();return}
   if(d.sellex){const k=d.sellex,own=k==='mermaid'?S.mer.length:S.ex[k];if(!own||k==='tank')return;
     if(k==='mermaid'){S.mer.pop()}else S.ex[k]--;const v=exSell(k);S.sd+=v;toast(`Sold the ${EX[k].n.replace(/"/g,'')} for ${fmt(v)} sand dollars.`)}
   else if(d.sellgem){const k=d.sellgem,i=S.gems.lastIndexOf(k);if(i<0)return;S.gems.splice(i,1);const v=GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
