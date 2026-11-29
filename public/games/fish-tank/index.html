@@ -221,18 +221,20 @@ const KEY='leo-fishtank-v1';
 const fresh=()=>({sd:100,pearls:0,level:1,fish:[],ex:{chest:0,book:0,tank:0,feeder:0,vacuum:0},mer:[],gems:[],dirt:0,algae:[],time:480,lights:true,id:1,tip:0});
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.fish)S=fresh();
-S.algae=S.algae||[];S.mer=S.mer||[];S.gems=S.gems||[];S.book=S.book||{};
+S.algae=S.algae||[];S.mer=S.mer||[];S.gems=S.gems||[];S.book=S.book||{};S.xg=S.xg||[];
+// mermaids and gems belong to a tank: Tank 1's gems are S.gems, other tanks' gems are in S.xg
+const gemsOf=tk=>tk?(S.xg[tk-1]||(S.xg[tk-1]=[])):S.gems,allGems=()=>S.gems.concat(...S.xg),merOf=tk=>S.mer.filter(m=>(m.tk||0)===tk);
 const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify({...S,fish:S.fish.map(f=>({id:f.id,sp:f.sp,r:f.r,g:f.g,hunger:f.hunger,name:f.name,tk:f.tk||0})),algae:S.algae.map(a=>({id:a.id,x:a.x,y:a.y,r:a.r,m:a.m,tk:a.tk||0}))}))}catch(e){}};
 
 function yFor(sp){const w=SP[sp].sw;return w==='bottom'?.78+R()*.05:w==='float'?.14+R()*.5:.14+R()*.6}
 function initFish(f){f.tk=f.tk||0;if(f.tk>=tankCount())f.tk=0;f.x=f.x??.1+R()*.8;f.y=f.y??yFor(f.sp);f.dir=R()<.5?-1:1;f.ph=R()*6;f.mode='swim';f.puff=0;f.pt=3+R()*5;pickT(f);return f}
 function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`)}
 function newFish(sp,r,x,y,tk=0){const f={id:S.id++,sp,r,g:0,hunger:15,name:NAMES[Math.floor(R()*NAMES.length)],x,y,tk};stick(f);return initFish(f)}
-const moon=()=>S.gems.includes('moon');
+const moon=()=>allGems().includes('moon');
 const gemPos=i=>({x:.25+i*.024,y:.915+(i%2)*.025});
 function pickT(f){
   const w=SP[f.sp].sw;
-  if(moon()&&!f.tk&&w!=='crawl'&&R()<.45){const ms=S.gems.map((g,i)=>g==='moon'?i:-1).filter(i=>i>=0),p=gemPos(ms[Math.floor(R()*ms.length)]);f.tx=clamp(p.x+(R()-.5)*.16,.05,.95);f.ty=w==='bottom'?.8:.62+R()*.14;return}
+  const tg=gemsOf(f.tk||0);if(tg.includes('moon')&&w!=='crawl'&&R()<.45){const ms=tg.map((g,i)=>g==='moon'?i:-1).filter(i=>i>=0),p=gemPos(ms[Math.floor(R()*ms.length)]);f.tx=clamp(p.x+(R()-.5)*.16,.05,.95);f.ty=w==='bottom'?.8:.62+R()*.14;return}
   f.tx=.05+R()*.9;f.ty=yFor(f.sp);
 }
 S.fish.forEach(initFish);
@@ -241,7 +243,7 @@ S.fish.forEach(f=>stick(f,true));
 /* ---------- happiness ---------- */
 function happy(){
   const clean=clamp(100-S.dirt-S.algae.length/tankCount()*3,0,100);
-  const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+S.gems.reduce((a,g)=>a+GEMS[g].h,0);
+  const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+allGems().reduce((a,g)=>a+GEMS[g].h,0);
   const hungry=S.fish.length&&!sleepy()?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
   // lights that match the time of day (off at night, on in the day) make fish happier
   const lightsOk=isNight()?!S.lights:S.lights;
@@ -430,8 +432,8 @@ function update(dt){
   // breeding
   breedT+=dt;if(breedT>25){breedT=0;breed(hp)}
   // mermaids
-  S.mer.forEach((m,i)=>{m.t=Math.min(30,(m.t||0)+dt);m.b=Math.max(0,(m.b||0)-dt);m.bt=(m.bt??R()*8)-dt;
-    if(m.bt<0){m.bt=6+R()*8;m.b=1;const x=MX[i];for(let k=0;k<6;k++)bubbles.push({x:x+(W/800)/W,y:(H*.86-51*(W/800))/H,r:1.5+R()*3,v:.05+R()*.05,dx:(R()-.5)*.01});parts.push({x:x+.03,y:.66,vy:-.02,life:1.4,type:'text',txt:'burp!'})}});
+  S.mer.forEach(m=>{m.t=Math.min(30,(m.t||0)+dt);m.b=Math.max(0,(m.b||0)-dt);m.bt=(m.bt??R()*8)-dt;
+    if(m.bt<0){m.bt=6+R()*8;m.b=1;if((m.tk||0)!==view||OFF)return;const x=MX[merOf(view).indexOf(m)];for(let k=0;k<6;k++)bubbles.push({x:x+(W/800)/W,y:(H*.86-51*(W/800))/H,r:1.5+R()*3,v:.05+R()*.05,dx:(R()-.5)*.01});parts.push({x:x+.03,y:.66,vy:-.02,life:1.4,type:'text',txt:'burp!'})}});
   // autos
   // auto feeder: feeds as soon as any fish starts getting hungry, long before the hungry bubble shows
   if(S.ex.feeder&&now-lastFeed>8&&S.fish.some(f=>f.hunger>=40))feed(true);
@@ -521,8 +523,9 @@ function draw(t){
   const main=view===0;
   if(main&&S.ex.book)deco(.07,.93,()=>dBook(c));
   if(main&&S.ex.chest)deco(.19,.9,()=>dChest(c,t));
-  if(main)S.mer.forEach((m,i)=>deco(MX[i],.86,()=>dMermaid(c,m,t)));
-  if(main)S.gems.forEach((gm,i)=>{if(gm!=='moon'){const p=gemPos(i);deco(p.x,p.y,()=>dGem(c,gm,t))}});
+  const vm=merOf(view),vg=gemsOf(view);
+  vm.forEach((m,i)=>deco(MX[i],.86,()=>dMermaid(c,m,t)));
+  vg.forEach((gm,i)=>{if(gm!=='moon'){const p=gemPos(i);deco(p.x,p.y,()=>dGem(c,gm,t))}});
   if(S.ex.feeder)deco(.08,.0,()=>dFeeder(c));
   if(S.ex.vacuum){const vx=.5+Math.sin(t*.25)*.42;deco(vx,.975,()=>dVac(c,t))}
   // fish
@@ -544,8 +547,8 @@ function draw(t){
     c.fillStyle='rgba(150,220,255,.07)';for(let i=0;i<3;i++){const x=(i*.31+.12+Math.sin(t*.15+i)*.02)*W;c.beginPath();c.moveTo(x,0);c.lineTo(x+30*k,0);c.lineTo(x+90*k,H*.85);c.lineTo(x+40*k,H*.85);c.fill()}
     for(let i=0;i<36;i++){const a=.25+.5*Math.max(0,Math.sin(t*1.3+i*2.7));c.fillStyle=`rgba(170,235,255,${a})`;ell(c,((i*61.7)%100)/100*W+Math.sin(t*.4+i)*6*k,(.08+((i*37.3)%76)/100)*H+Math.cos(t*.3+i)*5*k,1.3*k,1.3*k)}}
   vis.filter(glows).forEach(f=>drawFishEnt(f,t,night));
-  if(main)S.gems.forEach((gm,i)=>{if(gm==='moon'){const p=gemPos(i);c.save();c.translate(p.x*W,p.y*H-4*k);c.scale(k*1.25,k*1.25);dGem(c,'moon',t);c.restore()}});
-  if(main)S.mer.forEach((m,i)=>{if(m.t>=30&&night){c.save();c.shadowColor='#fff';c.shadowBlur=14;c.fillStyle='#fff';ell(c,(MX[i]*W)+18*k,H*.86-53*k,4.4*k,4.4*k);c.restore()}});
+  vg.forEach((gm,i)=>{if(gm==='moon'){const p=gemPos(i);c.save();c.translate(p.x*W,p.y*H-4*k);c.scale(k*1.25,k*1.25);dGem(c,'moon',t);c.restore()}});
+  vm.forEach((m,i)=>{if(m.t>=30&&night){c.save();c.shadowColor='#fff';c.shadowBlur=14;c.fillStyle='#fff';ell(c,(MX[i]*W)+18*k,H*.86-53*k,4.4*k,4.4*k);c.restore()}});
   // hungry reminders
   if(!sleepy())vis.forEach(f=>{if(f.hunger<70)return;const sp=SP[f.sp],sz=sp.size*k*1.4*(.45+.55*f.g),x=f.x*W,y=f.y*H-sz*1.4-14*k;if(Math.sin(t*5+f.ph)<-.6)return;
     c.fillStyle='rgba(255,255,255,.95)';ell(c,x,y,11*k,9*k);ell(c,x-6*k,y+11*k,2.5*k,2.5*k);c.save();c.translate(x,y);c.scale(4.6*k,4.6*k);dShrimp(c,{ph:0},0);c.restore()});
@@ -583,7 +586,7 @@ function ui(){
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
-  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+S.mer.length+'|'+S.gems.join()+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
+  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+view+S.mer.map(m=>m.tk||0).join('')+'|'+S.gems.join()+S.xg.map(g=>g.join()).join('/')+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
   if(performance.now()-holdShop>1500&&(shopDirty||sig!==lastSig)){lastSig=sig;shopDirty=false;renderShop()}
   if(tab==='mine')document.querySelectorAll('#shopBody .mini[data-fid]').forEach(el=>{const f=S.fish.find(x=>x.id===+el.dataset.fid);if(!f||f.g>=1)return;const p=Math.floor(f.g*100);el.querySelector('.gbar i').style.width=p+'%';el.querySelector('.gt').textContent=p+'% grown'});
   if(sel)renderInfo();
@@ -599,15 +602,15 @@ function renderShop(){
     Object.entries(SP).map(([k,s])=>{const lock=s.l>S.level;return`<div class="card ${lock?'locked':''}"><canvas data-sp="${k}" width="152" height="96"></canvas><div><b>${s.n}</b><small>${lock?`Unlocks at Level ${s.l}: have ${fmt(LV[s.l-1])} sand dollars, or a Legendary of every Level ${s.l-1} fish`:`Grows in about ${s.grow}s · sells for ${fmt(s.sell)}, rarer ones up to ${fmt(s.sell*RM[3])}`}</small>${s.note&&!lock?`<em>${s.note}</em>`:''}</div>
       <button class="buy" data-buy="${k}" ${lock||S.sd<s.buy||!roomFor(k)?'disabled':''}>${lock?'Locked':!roomFor(k)?(k==='snail'?'Snail max':'Tank full'):SDI+fmt(s.buy)}</button></div>`}).join('')+'</div>';
   }else if(tab==='extras'){
-    h=`<p class="note">Extras make the tank happier. A happier tank grows fish faster and makes more babies. You can sell extras back for half price. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
-    Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?S.mer.length:S.ex[k],max=own>=e.max,p=k==='tank'?tankPrice(own):e.p;
+    h=`<p class="note">${tankCount()>1?`<b>Mermaids go into the tank you're looking at (Tank ${view+1}).</b> `:''}Extras make the tank happier. A happier tank grows fish faster and makes more babies. You can sell extras back for half price. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
+    Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?merOf(view).length:S.ex[k],max=own>=e.max,p=k==='tank'?tankPrice(own):e.p;
       const desc=k==='tank'?`Room for ${totalCap()} fish now, ${capFor(own+1)} after this one. A tank holds up to ${TANK_MAX} fish, then you get another tank!`:e.d,
         have=k==='tank'?(own?`<em>Upgraded ${own} time${own>1?'s':''}${tankCount()>1?` · ${tankCount()} tanks`:''}</em>`:''):own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:'';
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${desc}</small>${have}</div>
       <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}</div></div>`}).join('')+'</div>';
   }else if(tab==='gems'){
-    h=`<p class="note">Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Gems sell back for half their sand dollar price.</p><div class="cards">`+
-    Object.entries(GEMS).map(([k,g])=>{const own=S.gems.filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
+    h=`<p class="note">${tankCount()>1?`<b>Gems go into the tank you're looking at (Tank ${view+1}).</b> `:''}Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Gems sell back for half their sand dollar price.</p><div class="cards">`+
+    Object.entries(GEMS).map(([k,g])=>{const own=gemsOf(view).filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
       return`<div class="card"><canvas data-gem="${k}" width="152" height="96"></canvas><div><b>${g.n}</b><small>+${g.h}% happy · you have ${own}/${g.max}</small></div>
       <div class="btns"><button class="buy" data-gem="${k}" data-pay="sd" ${max||S.sd<g.sd?'disabled':''}>${SDI+fmt(g.sd)}</button>
       <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button>${own?`<button class="buy sell" data-sellgem="${k}">Sell +${fmt(g.sd/2)}</button>`:''}</div></div>`}).join('')+'</div>';
@@ -695,18 +698,20 @@ function onClick(e){
   if(d.sellgrp){const[k,rs]=d.sellgrp.split(':'),r=+rs,g=S.fish.filter(f=>f.sp===k&&f.r===r).sort((a,b)=>b.g-a.g),go=g.filter(f=>f.g>=1).slice(2);if(!go.length)return;
     let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f))puff(f)}const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;
     S.sd+=tot;toast(`Sold ${go.length} ${RN[r]} ${SP[k].n}${go.length>1?'s':''} for ${fmt(tot)} sand dollars!`);shopDirty=true;save();ui();return}
-  if(d.sellex){const k=d.sellex,own=k==='mermaid'?S.mer.length:S.ex[k];if(!own||k==='tank')return;
-    if(k==='mermaid'){S.mer.pop()}else S.ex[k]--;const v=exSell(k);S.sd+=v;toast(`Sold the ${EX[k].n.replace(/"/g,'')} for ${fmt(v)} sand dollars.`)}
-  else if(d.sellgem){const k=d.sellgem,i=S.gems.lastIndexOf(k);if(i<0)return;S.gems.splice(i,1);const v=GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
+  if(d.sellex){const k=d.sellex,own=k==='mermaid'?merOf(view).length:S.ex[k];if(!own||k==='tank')return;
+    if(k==='mermaid'){S.mer.splice(S.mer.lastIndexOf(merOf(view).pop()),1)}else S.ex[k]--;const v=exSell(k);S.sd+=v;toast(`Sold the ${EX[k].n.replace(/"/g,'')} for ${fmt(v)} sand dollars.`)}
+  else if(d.sellgem){const k=d.sellgem,gl=gemsOf(view),i=gl.lastIndexOf(k);if(i<0)return;gl.splice(i,1);const v=GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
   else
   if(d.buy){const s=SP[d.buy];if(!roomFor(d.buy)){toast(d.buy==='snail'?`You have the most snails you can have (${SNAIL_MAX})!`:'Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const tk=d.buy==='snail'?view:tankWithRoom(view),f=newFish(d.buy,0,.2+R()*.6,.08,tk);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`+(tk!==view?` (in Tank ${tk+1})`:''))}
   else if(d.ex&&!d.gem){const k=d.ex,e_=EX[k];
-    if(k==='mermaid'){if(S.mer.length>=4||S.sd<25)return;S.sd-=25;S.mer.push({t:0,ph:R()*6});toast('A mermaid moved in! Tap her when she has a pearl.')}
+    if(k==='mermaid'){if(merOf(view).length>=4||S.sd<25)return;S.sd-=25;S.mer.push({t:0,ph:R()*6,tk:view});toast(`A mermaid moved into Tank ${view+1}! Tap her when she has a pearl.`)}
     else{const own=S.ex[k];if(own>=e_.max)return;const p=k==='tank'?tankPrice(own):e_.p;if(S.sd<p)return;const tc=tankCount();S.sd-=p;S.ex[k]++;
       if(k==='tank'&&tankCount()>tc){toast(`You got Tank ${tankCount()}! Switch tanks with the buttons above the tank.`);view=tankCount()-1;sel=null}else toast(`You bought: ${e_.n.replace(/"/g,'')}!`+(k==='tank'?` Room for ${totalCap()} fish.`:''))}}
-  else if(d.gem){const g=GEMS[d.gem];if(S.gems.filter(x=>x===d.gem).length>=g.max)return;
-    if(d.pay==='sd'){if(S.sd<g.sd)return;S.sd-=g.sd}else{if(S.pearls<g.pe||S.mer.length<g.me)return;S.pearls-=g.pe;for(let i=0;i<g.me;i++)S.mer.pop()}
-    S.gems.push(d.gem);S.gems.sort((a,b)=>(a==='moon')-(b==='moon'));toast(d.gem==='moon'?'A Moonstone! The fish are amazed... remember to feed them!':`A shiny ${g.n} for the tank!`);S.fish.forEach(pickT)}
+  else if(d.gem){const g=GEMS[d.gem],gl=gemsOf(view);if(gl.filter(x=>x===d.gem).length>=g.max)return;
+    if(d.pay==='sd'){if(S.sd<g.sd)return;S.sd-=g.sd}else{if(S.pearls<g.pe||S.mer.length<g.me)return;S.pearls-=g.pe;
+      // trade mermaids from this tank first, then from other tanks
+      for(let i=0;i<g.me;i++){const m=merOf(view).pop()||S.mer[S.mer.length-1];S.mer.splice(S.mer.indexOf(m),1)}}
+    gl.push(d.gem);gl.sort((a,b)=>(a==='moon')-(b==='moon'));toast(d.gem==='moon'?`A Moonstone for Tank ${view+1}! The fish are amazed... remember to feed them!`:`A shiny ${g.n} for Tank ${view+1}!`);S.fish.forEach(pickT)}
   else if(b.id==='reset'){if(!resetArm){resetArm=true;shopDirty=true;ui();return}localStorage.removeItem&&(()=>{try{localStorage.removeItem(KEY)}catch(e){}})();S=fresh();sel=null;resetArm=false;tab='fish';toast('New game! Buy your first fish.')}
   else return;
   shopDirty=true;save();ui();
@@ -723,7 +728,7 @@ cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/W,y=(e.clientY-r.top)/H,k=W/800;
   const tn=performance.now(),dbl=tn-lastTap.t<380&&Math.hypot((x-lastTap.x)*W,(y-lastTap.y)*H)<40;lastTap={t:dbl?0:tn,x,y};
   if(dbl&&y<.86){feed(false,x,y);return}
-  for(let i=0;i<(view?0:S.mer.length);i++){const m=S.mer[i],mx=MX[i]*W,my=H*.86-37*k;if(Math.hypot(x*W-mx,y*H-my)<42*k){if(m.t>=30){m.t=0;S.pearls++;parts.push({x:MX[i]+.02,y:.7,vy:-.04,life:1.4,type:'text',txt:'+1 pearl'});toast('You got a pearl!');save();ui()}else toast(`Her next pearl is ready in ${Math.ceil(30-m.t)} seconds.`);return}}
+  const vm=merOf(view);for(let i=0;i<vm.length;i++){const m=vm[i],mx=MX[i]*W,my=H*.86-37*k;if(Math.hypot(x*W-mx,y*H-my)<42*k){if(m.t>=30){m.t=0;S.pearls++;parts.push({x:MX[i]+.02,y:.7,vy:-.04,life:1.4,type:'text',txt:'+1 pearl'});toast('You got a pearl!');save();ui()}else toast(`Her next pearl is ready in ${Math.ceil(30-m.t)} seconds.`);return}}
   if(!sleepy())for(const f of S.fish.filter(inView)){if(f.hunger<70)continue;const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),bx=f.x*W,by=f.y*H-sz*1.4-14*k;
     if(Math.abs(x*W-bx)<18*k&&y*H>by-40*k&&y*H<by+13*k){feed(false,f.x,by/H);parts.push({x:f.x,y:by/H-.03,vy:-.04,life:1.2,type:'text',txt:'Yum!'});return}}
   let best=null,bd=1e9;S.fish.filter(inView).forEach(f=>{const sz=SP[f.sp].size*k*1.4*(.45+.55*f.g),d=Math.hypot((f.x-x)*W,(f.y-y)*H);if(d<Math.max(22*k,sz*1.6)&&d<bd){bd=d;best=f}});
