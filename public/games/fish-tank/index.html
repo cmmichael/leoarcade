@@ -197,7 +197,7 @@ const GEMS={
   ruby:{n:'Ruby',sd:2000,pe:5,me:0,h:5,max:3},
   sapphire:{n:'Sapphire',sd:3500,pe:8,me:0,h:7,max:3},
   emerald:{n:'Emerald',sd:5000,pe:3,me:1,h:9,max:3},
-  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:3}
+  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:10}
 };
 const SNAIL_MAX=30,TANK_MAX=75;
 // Bigger Tank can be bought forever: 10, 25, 50, 75, 100, 125... Each tank holds up to 75 fish, then you get another tank.
@@ -221,7 +221,7 @@ const KEY='leo-fishtank-v1';
 const fresh=()=>({sd:100,pearls:0,level:1,fish:[],ex:{chest:0,book:0,tank:0,feeder:0,vacuum:0},mer:[],gems:[],dirt:0,algae:[],time:480,lights:true,id:1,tip:0});
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.fish)S=fresh();
-S.algae=S.algae||[];S.mer=S.mer||[];S.gems=S.gems||[];S.book=S.book||{};S.xg=S.xg||[];
+S.algae=S.algae||[];S.mer=S.mer||[];S.gems=S.gems||[];S.book=S.book||{};S.xg=S.xg||[];S.xc=S.xc||[];
 // mermaids and gems belong to a tank: Tank 1's gems are S.gems, other tanks' gems are in S.xg
 const gemsOf=tk=>tk?(S.xg[tk-1]||(S.xg[tk-1]=[])):S.gems,allGems=()=>S.gems.concat(...S.xg),merOf=tk=>S.mer.filter(m=>(m.tk||0)===tk);
 const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify({...S,fish:S.fish.map(f=>({id:f.id,sp:f.sp,r:f.r,g:f.g,hunger:f.hunger,name:f.name,tk:f.tk||0})),algae:S.algae.map(a=>({id:a.id,x:a.x,y:a.y,r:a.r,m:a.m,tk:a.tk||0}))}))}catch(e){}};
@@ -231,7 +231,8 @@ function initFish(f){f.tk=f.tk||0;if(f.tk>=tankCount())f.tk=0;f.x=f.x??.1+R()*.8
 function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`)}
 function newFish(sp,r,x,y,tk=0){const f={id:S.id++,sp,r,g:0,hunger:15,name:NAMES[Math.floor(R()*NAMES.length)],x,y,tk};stick(f);return initFish(f)}
 const moon=()=>allGems().includes('moon');
-const gemPos=i=>({x:.25+i*.024,y:.915+(i%2)*.025});
+// gems sit in up to two rows on the sand between the chest and the mermaids
+const gemPos=i=>{const col=i%10,row=Math.floor(i/10);return{x:.245+col*.026+row*.013,y:.9+row*.045+(col%2)*.012}};
 function pickT(f){
   const w=SP[f.sp].sw;
   const tg=gemsOf(f.tk||0);if(tg.includes('moon')&&w!=='crawl'&&R()<.45){const ms=tg.map((g,i)=>g==='moon'?i:-1).filter(i=>i>=0),p=gemPos(ms[Math.floor(R()*ms.length)]);f.tx=clamp(p.x+(R()-.5)*.16,.05,.95);f.ty=w==='bottom'?.8:.62+R()*.14;return}
@@ -243,7 +244,7 @@ S.fish.forEach(f=>stick(f,true));
 /* ---------- happiness ---------- */
 function happy(){
   const clean=clamp(100-S.dirt-S.algae.length/tankCount()*3,0,100);
-  const bonus=(S.ex.chest?10:0)+(S.ex.book?15:0)+allGems().reduce((a,g)=>a+GEMS[g].h,0);
+  const bonus=(S.ex.chest?10:0)+S.xc.length*10+(S.ex.book?15:0)+allGems().reduce((a,g)=>a+GEMS[g].h,0);
   const hungry=S.fish.length&&!sleepy()?S.fish.filter(f=>f.hunger>=70).length/S.fish.length:0;
   // lights that match the time of day (off at night, on in the day) make fish happier
   const lightsOk=isNight()?!S.lights:S.lights;
@@ -523,6 +524,8 @@ function draw(t){
   const main=view===0;
   if(main&&S.ex.book)deco(.07,.93,()=>dBook(c));
   if(main&&S.ex.chest)deco(.19,.9,()=>dChest(c,t));
+  // extra treasure chests sit in a row at the back, behind the gems
+  S.xc.filter(tk=>tk===view).forEach((_,j)=>{c.save();c.translate([.31,.4,.49][j]*W,.865*H);c.scale(k*1.05,k*1.05);dChest(c,t+j);c.restore()});
   const vm=merOf(view),vg=gemsOf(view);
   vm.forEach((m,i)=>deco(MX[i],.86,()=>dMermaid(c,m,t)));
   vg.forEach((gm,i)=>{if(gm!=='moon'){const p=gemPos(i);deco(p.x,p.y,()=>dGem(c,gm,t))}});
@@ -586,7 +589,7 @@ function ui(){
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
-  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+view+S.mer.map(m=>m.tk||0).join('')+'|'+S.gems.join()+S.xg.map(g=>g.join()).join('/')+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
+  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+view+S.mer.map(m=>m.tk||0).join('')+'|'+S.xc.join()+(canXChest()?'X':'')+'|'+S.gems.join()+S.xg.map(g=>g.join()).join('/')+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
   if(performance.now()-holdShop>1500&&(shopDirty||sig!==lastSig)){lastSig=sig;shopDirty=false;renderShop()}
   if(tab==='mine')document.querySelectorAll('#shopBody .mini[data-fid]').forEach(el=>{const f=S.fish.find(x=>x.id===+el.dataset.fid);if(!f||f.g>=1)return;const p=Math.floor(f.g*100);el.querySelector('.gbar i').style.width=p+'%';el.querySelector('.gt').textContent=p+'% grown'});
   if(sel)renderInfo();
@@ -605,9 +608,9 @@ function renderShop(){
     h=`<p class="note">${tankCount()>1?`<b>Mermaids go into the tank you're looking at (Tank ${view+1}).</b> `:''}Extras make the tank happier. A happier tank grows fish faster and makes more babies. You can sell extras back for half price. The Auto Feeder and Auto Vacuum keep your tank going while you are away.</p><div class="cards">`+
     Object.entries(EX).map(([k,e])=>{const own=k==='mermaid'?merOf(view).length:S.ex[k],max=own>=e.max,p=k==='tank'?tankPrice(own):e.p;
       const desc=k==='tank'?`Room for ${totalCap()} fish now, ${capFor(own+1)} after this one. A tank holds up to ${TANK_MAX} fish, then you get another tank!`:e.d,
-        have=k==='tank'?(own?`<em>Upgraded ${own} time${own>1?'s':''}${tankCount()>1?` · ${tankCount()} tanks`:''}</em>`:''):own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:'';
+        have=k==='chest'&&S.xc.length?`<em>You have 1 + ${S.xc.length} extra (${S.xc.filter(t=>t===view).length}/3 in Tank ${view+1})</em>`:k==='tank'?(own?`<em>Upgraded ${own} time${own>1?'s':''}${tankCount()>1?` · ${tankCount()} tanks`:''}</em>`:''):own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:'';
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${desc}</small>${have}</div>
-      <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}</div></div>`}).join('')+'</div>';
+      <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}${k==='chest'&&own?chestTradeBtn():''}</div></div>`}).join('')+'</div>';
   }else if(tab==='gems'){
     h=`<p class="note">${tankCount()>1?`<b>Gems go into the tank you're looking at (Tank ${view+1}).</b> `:''}Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Gems sell back for half their sand dollar price.</p><div class="cards">`+
     Object.entries(GEMS).map(([k,g])=>{const own=gemsOf(view).filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
@@ -682,6 +685,12 @@ function puff(f){
 function sell(id){const f=S.fish.find(f=>f.id===id);if(!f||f.g<1)return;puff(f);const p=SP[f.sp].sell*RM[f.r];S.sd+=p;S.fish=S.fish.filter(x=>x!==f);if(sel===id)sel=null;
   parts.push({x:f.x,y:f.y,vy:-.04,life:1.5,type:'text',txt:'+'+fmt(p)});toast(`Sold ${f.name} for ${fmt(p)} sand dollars!`);shopDirty=true;save()}
 let resetArm=false,offArm=false;
+// another Treasure Chest: trade 100,000 sand dollars plus a Ruby, a Sapphire and an Emerald (up to 3 extra per tank)
+const XCHEST_SD=100000;
+function hasGem(g){return gemsOf(view).includes(g)||allGems().includes(g)}
+function takeGem(g){let l=gemsOf(view);if(!l.includes(g))l=[S.gems,...S.xg].find(x=>x.includes(g));l.splice(l.lastIndexOf(g),1)}
+const canXChest=()=>S.ex.chest&&S.sd>=XCHEST_SD&&['ruby','sapphire','emerald'].every(hasGem)&&S.xc.filter(t=>t===view).length<3;
+function chestTradeBtn(){const full=S.xc.filter(t=>t===view).length>=3;return`<button class="buy alt" data-xchest ${canXChest()?'':'disabled'}>${full?'Tank has 3 extra':`Another: ${SDI}100,000 + Ruby, Sapphire, Emerald`}</button>`}
 // Sell off: for every kind of fish keep the 2 most valuable (rarest, then most grown) and sell every other grown fish
 function sellOffPlan(){const out=[];for(const k of Object.keys(SP)){const g=S.fish.filter(f=>f.sp===k).sort((a,b)=>b.r-a.r||b.g-a.g);out.push(...g.slice(2).filter(f=>f.g>=1))}return out}
 function onClick(e){
@@ -695,6 +704,8 @@ function onClick(e){
     offArm=false;const go=sellOffPlan();if(!go.length)return;let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f)&&go.length<40)puff(f)}
     const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;S.sd+=tot;
     toast(`Sold ${go.length} fish for ${fmt(tot)} sand dollars! You kept the best 2 of each kind.`);shopDirty=true;save();ui();return}
+  if(d.xchest!==undefined){if(!canXChest())return;S.sd-=XCHEST_SD;for(const g of ['ruby','sapphire','emerald'])takeGem(g);S.xc.push(view);
+    toast(`Another Treasure Chest for Tank ${view+1}! +10% happy`);for(let i=0;i<10;i++)parts.push({x:[.31,.4,.49][S.xc.filter(t=>t===view).length-1]+(R()-.5)*.05,y:.82,vy:-.04,life:1.6,type:'spark'});shopDirty=true;save();ui();return}
   if(d.sellgrp){const[k,rs]=d.sellgrp.split(':'),r=+rs,g=S.fish.filter(f=>f.sp===k&&f.r===r).sort((a,b)=>b.g-a.g),go=g.filter(f=>f.g>=1).slice(2);if(!go.length)return;
     let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f))puff(f)}const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;
     S.sd+=tot;toast(`Sold ${go.length} ${RN[r]} ${SP[k].n}${go.length>1?'s':''} for ${fmt(tot)} sand dollars!`);shopDirty=true;save();ui();return}
