@@ -73,20 +73,20 @@ h1 span{color:#ffd166}
 .buy.sell{background:#2fa36b}
 .buy .ico{width:18px;height:18px}
 .rar{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:0 6px;color:#fff;vertical-align:middle}
-.r0{background:#8a8f98}.r1{background:#2fb35a}.r2{background:#3a7bea}.r3{background:linear-gradient(90deg,#f5a623,#ffd84d);color:#5a3a00}
+.r0{background:#8a8f98}.r1{background:#2fb35a}.r2{background:#3a7bea}.r3{background:linear-gradient(90deg,#f5a623,#ffd84d);color:#5a3a00}.r4{background:linear-gradient(90deg,#ff5d8f,#ffb84d,#4ade80,#5aa0ff,#c86bff);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
 .gbar{height:8px;background:#eadbb8;border-radius:6px;overflow:hidden;margin-top:3px}
 .gbar i{display:block;height:100%;background:#4ade80}
 .mini{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;background:#fff;border-radius:12px;padding:6px 10px;border:2px solid #f1e3c2}
 .bk{background:#fffaf0;border-radius:14px;padding:8px 10px;border:2px solid #f1e3c2}
 .bk h4{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
 .bk h4 small{font-size:13px;color:#6b5434;font-weight:700}
-.stk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .st{text-align:center;font-size:12px;line-height:1.15;color:#6b5434}
 .st canvas{display:block;width:100%;aspect-ratio:152/96;border-radius:10px;border:3px dashed #d9c79c;background:#efe3c4;margin-bottom:2px}
 .st.has canvas{border-style:solid;background:linear-gradient(#e6f7fc,#bfe8f4);box-shadow:0 2px 0 rgba(0,0,0,.15);transform:rotate(-2deg)}
 .st.has:nth-child(even) canvas{transform:rotate(2deg)}
 .st.c0.has canvas{border-color:#8a8f98}.st.c1.has canvas{border-color:#2fb35a}.st.c2.has canvas{border-color:#3a7bea}.st.c3.has canvas{border-color:#f5a623}
-.st.c3:not(.has) canvas{border-color:#f5c451}
+.st.c3:not(.has) canvas{border-color:#f5c451}.st.c4.has canvas{border-color:#c86bff}.st.c4:not(.has) canvas{border-color:#d9b3f5}
 .st b{display:block;font-size:12px;color:var(--ink)}
 .prog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-weight:800;font-size:14px;margin-bottom:6px}
 .prog .gbar{height:12px;margin:0}
@@ -193,7 +193,13 @@ const SP={
   star:{n:'Starfish',l:3,buy:6000,sell:15000,grow:240,size:16,spd:.008,sw:'crawl'}
 };
 const LV={1:10000,2:50000};
-const RN=['Common','Uncommon','Rare','Legendary'],RM=[1,2,4,10],RC=['#fff','#4ade80','#5aa0ff','#ffd84d'];
+const RN=['Common','Uncommon','Rare','Legendary','Mythic'],RM=[1,2,4,10,30],RC=['#fff','#4ade80','#5aa0ff','#ffd84d','#ff7ad9'];
+// colour tint for each rarity; Mythic fish shimmer through every colour
+const rarFilter=(r,fr=0)=>r===4?`hue-rotate(${fr*45}deg) saturate(1.7) brightness(1.12)`:['none','hue-rotate(70deg) saturate(1.2)','hue-rotate(200deg) saturate(1.4)','saturate(1.6) brightness(1.15)'][r];
+// after winning, a Legendary can be turned Mythic: Level 1 fish 1M, Level 2 fish 3M, Level 3 fish 5M
+const mythicPrice=k=>[0,1e6,3e6,5e6][SP[k].l];
+// about 1 in 3 Legendaries is a rainbow Legendary (and every Mythic is rainbow)
+const rainbowFish=f=>f.r===4||(f.r===3&&f.id%3===0);
 const NAMES=['Bubbles','Finn','Coral','Splash','Pebble','Ziggy','Wiggles','Sunny','Blue','Mango','Taco','Noodle','Peanut','Sprinkles','Captain','Pickles','Gizmo','Biscuit','Shelly','Rocket','Marble','Jelly Bean','Pip','Waffles','Comet','Squiggle','Dot','Ollie','Nugget','Sparky','Zoom','Pudding','Turbo','Cupcake','Bolt','Fizz'];
 const EX={
   feeder:{n:'Auto Feeder',p:5000,max:1,d:'Feeds the fish for you, never too much. Keeps them fed while you are away!'},
@@ -207,7 +213,8 @@ const GEMS={
   ruby:{n:'Ruby',sd:2000,pe:5,me:0,h:5,max:3},
   sapphire:{n:'Sapphire',sd:3500,pe:8,me:0,h:7,max:3},
   emerald:{n:'Emerald',sd:5000,pe:3,me:1,h:9,max:3},
-  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:10}
+  moon:{n:'Moonstone',sd:25000,pe:20,me:2,h:20,max:10},
+  necklace:{n:'Pearl Necklace',sd:0,pe:100,me:0,h:5,max:10,sell:250000}
 };
 const SNAIL_MAX=30,TANK_MAX=75;
 // Bigger Tank can be bought forever: 10, 25, 50, 75, 100, 125... Each tank holds up to 75 fish, then you get another tank.
@@ -238,11 +245,12 @@ const save=()=>{S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify({
 
 function yFor(sp){const w=SP[sp].sw;return w==='bottom'?.78+R()*.05:w==='float'?.14+R()*.5:.14+R()*.6}
 function initFish(f){f.tk=f.tk||0;if(f.tk>=tankCount())f.tk=0;f.x=f.x??.1+R()*.8;f.y=f.y??yFor(f.sp);f.dir=R()<.5?-1:1;f.ph=R()*6;f.mode='swim';f.puff=0;f.pt=3+R()*5;pickT(f);return f}
-function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`);if(f.r===3)checkWin()}
+function stick(f,quiet){const b=S.book[f.sp]||(S.book[f.sp]=[0,0,0,0]);if(b[f.r])return;b[f.r]=1;if(!quiet)toast(`New sticker! ${RN[f.r]} ${SP[f.sp].n} is in your Fish Book.`);if(f.r>=3)checkWin()}
 // collect a Legendary of every fish in the Fish Book to win the Master Fish Keeper Trophy
 const allLegends=()=>Object.keys(SP).every(k=>(S.book[k]||[])[3]);
 let pendingWin=false;
-function checkWin(){if(S.won||!allLegends())return;S.won=Date.now();pendingWin=true}
+function checkWin(){if(!S.won&&allLegends()){S.won=Date.now();pendingWin=true}
+  if(S.won&&!S.mythicWon&&Object.keys(SP).every(k=>(S.book[k]||[])[4])){S.mythicWon=Date.now();pendingWin=true}}
 function newFish(sp,r,x,y,tk=0){const f={id:S.id++,sp,r,g:0,hunger:15,name:NAMES[Math.floor(R()*NAMES.length)],x,y,tk};stick(f);return initFish(f)}
 const moon=()=>allGems().includes('moon');
 // gems sit in up to two rows on the sand between the chest and the mermaids
@@ -268,18 +276,50 @@ function happy(){
 /* ---------- canvas ---------- */
 const cv=$('#tank'),c=cv.getContext('2d');let W=800,H=480,DPR=1;
 const FILTER='filter' in CanvasRenderingContext2D.prototype;
-const SPR=new Map(),BG={w:0};
+const SPR=new Map(),BG={key:''};
 // water and sand don't move, so they're painted once and copied each frame
+// Tank themes: buy once, use in any tank
+const THEMES={classic:{n:'Classic Tank',p:0,d:'The original blue tank with swaying kelp.'},
+  reef:{n:'Coral Reef',p:500000,d:'Turquoise water, pink and orange coral and white sand with shells.'},
+  city:{n:'Sunken City',p:2000000,d:'Mysterious ruins with old columns and arches deep under the sea.'},
+  deep:{n:'Glowing Deep Sea',p:5000000,d:'Dark water with glowing anemones and twinkling lights.'},
+  space:{n:'Outer Space',p:10000000,d:'Stars, planets and moon sand. Fish in space!'}};
+const themeOf=tk=>(S.th||{})[tk]||'classic';
+function paintWater(x,th,dq,k){
+  const G=(a,b)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,W,H)};
+  if(th==='reef'){G(lerpC('#2a6f8c','#7fe3e8',dq),lerpC('#0f4a5a','#28a6b0',dq));
+    const coral=(cx,h,col,br)=>{x.strokeStyle=col;x.lineCap='round';x.lineWidth=7*k;const grow=(px,py,a,l,d)=>{if(d>br)return;const nx=px+Math.cos(a)*l,ny=py+Math.sin(a)*l;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();grow(nx,ny,a-.45,l*.72,d+1);grow(nx,ny,a+.45,l*.72,d+1)};grow(cx*W,H*.88,-Math.PI/2,h*H,0)};
+    coral(.05,.14,'#ff7f9f',4);coral(.3,.1,'#ffa25a',4);coral(.62,.12,'#ff7f9f',4);coral(.97,.15,'#c86bff',4);
+    x.fillStyle='#ff9f6b';[[.13,.84],[.44,.85],[.8,.84]].forEach(([a,b])=>{ell(x,a*W,b*H,22*k,14*k);x.fillStyle='#ffd166';ell(x,a*W,b*H-6*k,10*k,6*k);x.fillStyle='#ff9f6b'})}
+  else if(th==='city'){G(lerpC('#173f50','#4f9fa6',dq),lerpC('#071f28','#1a5660',dq));
+    x.fillStyle='rgba(15,55,65,.55)';[[.08,.42],[.16,.36],[.46,.5],[.55,.44],[.86,.4],[.93,.47]].forEach(([cx,h])=>{x.fillRect((cx-.02)*W,H*(.88-h),.04*W,H*h);x.fillRect((cx-.032)*W,H*(.88-h)-8*k,.064*W,10*k)});
+    x.beginPath();x.moveTo(.42*W,H*.88);x.lineTo(.42*W,H*.42);x.arc(.505*W,H*.42,.085*W,Math.PI,0);x.lineTo(.59*W,H*.88);x.lineTo(.56*W,H*.88);x.lineTo(.56*W,H*.44);x.arc(.505*W,H*.44,.055*W,0,Math.PI,true);x.lineTo(.45*W,H*.88);x.closePath();x.fill();
+    x.fillStyle='rgba(15,55,65,.4)';x.beginPath();x.moveTo(.7*W,H*.88);x.lineTo(.76*W,H*.5);x.lineTo(.82*W,H*.88);x.fill()}
+  else if(th==='deep'){G(lerpC('#04112e','#0b2a5c',dq*.5),'#01040f')}
+  else if(th==='space'){G('#1b0f42','#04020c');
+    for(const [cx,cy,r,col] of [[.2,.25,.25,'rgba(200,80,255,.16)'],[.75,.4,.3,'rgba(60,140,255,.14)']]){const g=x.createRadialGradient(cx*W,cy*H,0,cx*W,cy*H,r*W);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,W,H)}
+    for(let i=0;i<160;i++){x.fillStyle=`rgba(255,255,255,${.3+((i*37)%7)/10})`;ell(x,((i*73.3)%100)/100*W,((i*41.7)%84)/100*H,((i%5)?.8:1.6)*k,((i%5)?.8:1.6)*k)}
+    const pg=x.createRadialGradient(.82*W-10*k,.2*H-10*k,4*k,.82*W,.2*H,38*k);pg.addColorStop(0,'#ffcf8a');pg.addColorStop(1,'#d9673a');x.fillStyle=pg;ell(x,.82*W,.2*H,38*k,38*k);
+    x.strokeStyle='rgba(255,220,170,.8)';x.lineWidth=4*k;x.beginPath();x.ellipse(.82*W,.2*H,64*k,14*k,-.3,0,TAU);x.stroke();
+    x.fillStyle='#cfd6e6';ell(x,.12*W,.15*H,16*k,16*k);x.fillStyle='#aeb6c9';ell(x,.12*W-5*k,.15*H-3*k,4*k,4*k);ell(x,.12*W+5*k,.15*H+5*k,3*k,3*k)}
+  else G(lerpC('#2a5a8c','#6fd0ec',dq),lerpC('#0e2c52','#1d6f9e',dq));
+}
+function paintSand(x,th,k){
+  const col={reef:['#f6ead0','#e8d3a8'],city:['#c9c2ad','#a39b85'],deep:['#2b3350','#1b223a'],space:['#8a8ba3','#6a6b84']}[th]||['#e9cf94','#d6b77a'];
+  x.fillStyle=col[0];x.beginPath();x.moveTo(0,H);for(let i=0;i<=20;i++)x.lineTo(i/20*W,H*.85+Math.sin(i*1.3)*4*k);x.lineTo(W,H);x.fill();
+  x.fillStyle=col[1];for(let i=0;i<40;i++){const px=((i*97)%100)/100*W,py=H*(.88+((i*53)%12)/100);if(th==='space'&&i%4===0){x.strokeStyle=col[1];x.lineWidth=2*k;x.beginPath();x.ellipse(px,py,9*k,3.5*k,0,0,TAU);x.stroke()}else ell(x,px,py,2*k,1.4*k)}
+  if(th==='reef'){x.fillStyle='#ffd9e0';[[.24,.93],[.57,.96],[.9,.92]].forEach(([a,b])=>{x.beginPath();x.arc(a*W,b*H,6*k,Math.PI,TAU);x.fill()})}
+  if(th==='city'){x.fillStyle='#8f8774';[[.2,.92],[.66,.95]].forEach(([a,b])=>x.fillRect(a*W,b*H,18*k,7*k))}
+}
 function bgLayers(day){
-  const dq=Math.round(day*20)/20,k=W/800;
-  if(BG.w!==W||BG.h!==H||BG.d!==dq){const mk=()=>{const e=document.createElement('canvas');e.width=Math.ceil(W*DPR);e.height=Math.ceil(H*DPR);const x=e.getContext('2d');x.scale(DPR,DPR);return[e,x]};
-    const[wc,wx]=mk(),g=wx.createLinearGradient(0,0,0,H);g.addColorStop(0,lerpC('#2a5a8c','#6fd0ec',dq));g.addColorStop(1,lerpC('#0e2c52','#1d6f9e',dq));wx.fillStyle=g;wx.fillRect(0,0,W,H);
-    if(BG.w!==W||BG.h!==H||!BG.sand){const[sc,sx]=mk();sx.fillStyle='#e9cf94';sx.beginPath();sx.moveTo(0,H);for(let i=0;i<=20;i++)sx.lineTo(i/20*W,H*.85+Math.sin(i*1.3)*4*k);sx.lineTo(W,H);sx.fill();
-      sx.fillStyle='#d6b77a';for(let i=0;i<40;i++)ell(sx,((i*97)%100)/100*W,H*(.88+((i*53)%12)/100),2*k,1.4*k);BG.sand=sc}
-    Object.assign(BG,{w:W,h:H,d:dq,water:wc})}
+  const dq=Math.round(day*20)/20,k=W/800,th=themeOf(view),key=`${W}|${H}|${dq}|${th}`;
+  if(BG.key!==key){const mk=()=>{const e=document.createElement('canvas');e.width=Math.ceil(W*DPR);e.height=Math.ceil(H*DPR);const x=e.getContext('2d');x.scale(DPR,DPR);return[e,x]};
+    const[wc,wx]=mk();paintWater(wx,th,dq,k);
+    if(BG.skey!==`${W}|${H}|${th}`){const[sc,sx]=mk();paintSand(sx,th,k);BG.sand=sc;BG.skey=`${W}|${H}|${th}`}
+    Object.assign(BG,{key,water:wc})}
   return BG;
 }
-function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(1.5,window.devicePixelRatio||1);W=r.width||800;H=r.height||480;cv.width=W*DPR;cv.height=H*DPR;SPR.clear();BG.w=0}
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(1.5,window.devicePixelRatio||1);W=r.width||800;H=r.height||480;cv.width=W*DPR;cv.height=H*DPR;SPR.clear();BG.key=BG.skey=''}
 const ro=new ResizeObserver(resize);ro.observe(cv);resize();
 
 function eye(c,x,y,r,px=.25){c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.fillStyle='#111';c.beginPath();c.arc(x+r*px,y,r*.55,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+r*px+r*.18,y-r*.22,r*.18,0,TAU);c.fill()}
@@ -371,6 +411,8 @@ function dChest(c,t){c.fillStyle='#6b3e1a';c.beginPath();c.moveTo(-26,-22);c.lin
 function dBook(c){c.rotate(-.06);c.fillStyle='#fff';c.fillRect(-23,-15,48,16);c.fillStyle='#ffd23f';c.fillRect(-25,-19,48,17);c.fillStyle='#1a1a1a';c.fillRect(-25,-19,48,5);
   c.fillStyle='#1a1a1a';c.font='800 6.5px "Baloo 2",sans-serif';c.textAlign='center';c.fillText('FISHTANK',-1,-8);c.font='600 5px "Baloo 2",sans-serif';c.fillText('for Dummies',-1,-3.5)}
 function dGem(c,type,t){
+  if(type==='necklace'){for(let i=0;i<13;i++){const a=Math.PI*.1+i/12*Math.PI*.8,x=Math.cos(a)*12,y=Math.sin(a)*7-3,g=c.createRadialGradient(x-1,y-1,.3,x,y,2.6);g.addColorStop(0,'#fff');g.addColorStop(1,'#cbbfe0');c.fillStyle=g;ell(c,x,y,2.5,2.5)}
+    c.fillStyle='#ffd166';ell(c,0,5,3,3);return}
   if(type==='ruby'){c.fillStyle='#e0245e';c.beginPath();for(let i=0;i<6;i++){const a=i*TAU/6;c.lineTo(Math.cos(a)*7,Math.sin(a)*6)}c.fill();c.fillStyle='#ff7aa0';ell(c,-2,-2,2.4,1.6)}
   else if(type==='sapphire'){c.fillStyle='#2f6fe0';ell(c,0,0,6,7.5);c.fillStyle='#8fb6ff';ell(c,-1.8,-2.5,2,2.6)}
   else if(type==='emerald'){c.fillStyle='#1fbf6a';c.beginPath();[[-5,-7],[5,-7],[7,-4],[7,4],[5,7],[-5,7],[-7,4],[-7,-4]].forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.fill();c.fillStyle='#7fe8ae';c.fillRect(-3,-4,6,8)}
@@ -442,7 +484,8 @@ function update(dt){
     if(d<.012){if(f.mode==='go'){f.mode='eat';continue}if(!f.chase&&R()<dt*2)pickT(f)}
     else{const v=Math.min(d,sp.spd*dt*(f.mode==='go'?2.6:f.chase?2.2:sleepy()?.35:1)*(f.sp==='star'?1:.8+.4*Math.sin(now+f.ph)));f.x+=dx/d*v;f.y+=dy/d*v;if(Math.abs(dx)>.004)f.dir=dx>0?1:-1}
     // chase pellets
-    if(f.r===3&&R()<dt*2.5)parts.push({x:f.x+(R()-.5)*.04,y:f.y-.03,vy:-.02,life:1,type:'spark'});
+    // every Legendary sparkles; rainbow Legendaries and Mythics sparkle in every colour
+    if(f.r>=3&&R()<dt*(f.r===4?6:4))parts.push({x:f.x+(R()-.5)*.05,y:f.y-.03+(R()-.5)*.03,vy:-.02,life:1,type:'spark',col:rainbowFish(f)?`hsl(${Math.floor(R()*360)},100%,72%)`:'#ffe680'});
   }
   // breeding
   // every Moonstone makes babies come sooner (10 Moonstones: twice as often)
@@ -482,7 +525,7 @@ function breed(hp){
       for(let i=0;i<10;i++)parts.push({x:baby.x+(R()-.5)*.08,y:baby.y,vy:-.03-R()*.03,life:2,type:i%2?'heart':'spark'});
       toast(`${x.name}, ${y.name} and ${z.name} made a LEGENDARY baby ${SP[sp].n}!`);shopDirty=true;return;
     }
-    let a,b;for(let r=3;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
+    let a,b;for(let r=4;r>=0&&!a;r--){const g=ad.filter(f=>f.r===r);if(g.length>=2){a=g[0];b=g[1]}}
     if(!a){ad.sort((x,y)=>y.r-x.r);a=ad[0];b=ad[1]}
     // two Legendaries always make a Legendary; other pairs can go up to Rare
     // Moonstones also make it more likely a baby comes out one step rarer
@@ -508,12 +551,14 @@ const BOX={def:[-2.2,1.5,-1.3,1.3],guppy:[-2.2,1.2,-1.1,1.1],eel:[-3.4,1.4,-.9,.
 function sprite(f,night){
   const sp=SP[f.sp],front=f.sp==='pleco'&&f.mode==='eat',gS=f.sp==='shrimp'&&f.r>0&&night,glow=(f.sp==='jelly'&&night)||gS;
   const fq=FREQ[f.sp]||6,fr=((Math.floor((now*fq+f.ph)/TAU*NF)%NF)+NF)%NF,pq=f.sp==='puffer'?Math.round((f.puff||0)*3)/3:0;
-  const key=`${f.sp}|${f.r}|${glow?1:0}|${front?1:0}|${fr}|${pq}`;let o=SPR.get(key);if(o)return o;
-  const B=front?BOX.front:BOX[f.sp]||BOX.def,m=.55,u=Math.max(8,Math.round(sp.size*(W/800)*1.4*DPR));
+  const rb=rainbowFish(f),key=`${f.sp}|${f.r}|${rb?1:0}|${glow?1:0}|${front?1:0}|${fr}|${pq}`;let o=SPR.get(key);if(o)return o;
+  const u=Math.max(8,Math.round(sp.size*(W/800)*1.4*DPR)),blur=(glow?28:[0,6,12,22,26][f.r])*W/800*1.4*DPR;
+  // leave room around the fish for its whole glow, otherwise the glow gets cut off into a box
+  const B=front?BOX.front:BOX[f.sp]||BOX.def,m=.55+blur*1.5/u;
   const cw=Math.ceil((B[1]-B[0]+2*m)*u),ch=Math.ceil((B[3]-B[2]+2*m)*u),pc=document.createElement('canvas');pc.width=cw;pc.height=ch;
   const x=pc.getContext('2d'),ox=(m-B[0])*u,oy=(m-B[2])*u;x.translate(ox,oy);x.scale(u,u);
-  if(FILTER&&f.r&&!gS)x.filter=['none','hue-rotate(70deg) saturate(1.2)','hue-rotate(200deg) saturate(1.4)','saturate(1.6) brightness(1.15)'][f.r];
-  const kk=W/800*1.4*DPR;if(f.r){x.shadowColor=RC[f.r];x.shadowBlur=[0,6,12,22][f.r]*kk}
+  if(FILTER&&f.r&&!gS)x.filter=rarFilter(f.r,fr);
+  const kk=W/800*1.4*DPR;if(f.r){x.shadowColor=rb?`hsl(${fr*45},100%,70%)`:RC[f.r];x.shadowBlur=[0,6,12,22,26][f.r]*kk}
   if(glow){x.shadowColor=gS?GS[f.r][0]:'#7ff9ff';x.shadowBlur=(gS?20:28)*kk}
   const ff={sp:f.sp,r:f.r,ph:0,dir:1,puff:pq,g:1,mode:f.mode};
   (front?dPlecoFront:DR[f.sp])(x,ff,fr/NF*TAU/fq,glow);
@@ -529,10 +574,14 @@ function draw(t){
   const k=W/800,night=!S.lights,day=dayAmt();
   c.setTransform(DPR,0,0,DPR,0,0);
   const bg=bgLayers(day);c.drawImage(bg.water,0,0,W,H);
-  if(S.lights){c.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<5;i++){const x=(i*.23+.05+Math.sin(t*.2+i)*.02)*W;c.beginPath();c.moveTo(x,0);c.lineTo(x+40*k,0);c.lineTo(x+110*k,H*.85);c.lineTo(x+50*k,H*.85);c.fill()}}
-  c.fillStyle='rgba(255,255,255,.35)';c.fillRect(0,H*.04,W,2);
+  const th=themeOf(view);
+  if(S.lights&&th!=='deep'&&th!=='space'){c.fillStyle='rgba(255,255,255,.07)';for(let i=0;i<5;i++){const x=(i*.23+.05+Math.sin(t*.2+i)*.02)*W;c.beginPath();c.moveTo(x,0);c.lineTo(x+40*k,0);c.lineTo(x+110*k,H*.85);c.lineTo(x+50*k,H*.85);c.fill()}}
+  if(th!=='space'){c.fillStyle='rgba(255,255,255,.35)';c.fillRect(0,H*.04,W,2)}
+  if(th==='deep'){[[.05,'#4ff7ff'],[.33,'#ff7ad9'],[.6,'#9dff7a'],[.74,'#4ff7ff'],[.97,'#ff7ad9']].forEach(([ax,col],i)=>{c.strokeStyle=col;c.lineWidth=3*k;c.lineCap='round';c.shadowColor=col;c.shadowBlur=8*k;
+      for(let j=0;j<7;j++){const a=-Math.PI/2+(j-3)*.28+Math.sin(t*1.2+i+j)*.12;c.beginPath();c.moveTo(ax*W,H*.87);c.quadraticCurveTo(ax*W+Math.cos(a)*20*k,H*.87+Math.sin(a)*24*k,ax*W+Math.cos(a)*34*k,H*.87+Math.sin(a)*40*k);c.stroke()}c.shadowBlur=0});
+    for(let i=0;i<26;i++){const a=.3+.7*Math.max(0,Math.sin(t*1.5+i*1.9));c.fillStyle=`rgba(${i%3?'120,250,255':'255,140,230'},${a*.8})`;ell(c,((i*53.7)%100)/100*W+Math.sin(t*.3+i)*8*k,(.1+((i*29.3)%70)/100)*H,1.8*k,1.8*k)}}
   // plants
-  [[.04,.55,'#2f8f4e'],[.12,.4,'#3fae5c'],[.34,.3,'#2f8f4e'],[.6,.35,'#3fae5c'],[.72,.5,'#2a7d45'],[.985,.6,'#3fae5c']].forEach(([x,h,col],i)=>{
+  if(th==='classic'||th==='city')[[.04,.55,'#2f8f4e'],[.12,.4,'#3fae5c'],[.34,.3,'#2f8f4e'],[.6,.35,'#3fae5c'],[.72,.5,'#2a7d45'],[.985,.6,'#3fae5c']].forEach(([x,h,col],i)=>{
     c.strokeStyle=col;c.lineCap='round';c.lineWidth=9*k;for(let j=0;j<3;j++){c.beginPath();const bx=(x+(j-1)*.012)*W;c.moveTo(bx,H*.88);
       c.bezierCurveTo(bx+Math.sin(t*.8+i+j)*14*k,H*(.88-h*.4),bx-Math.sin(t*.7+i+j)*16*k,H*(.88-h*.75),bx+Math.sin(t+i+j)*12*k,H*(.88-h*(.85+j*.08)));c.stroke()}});
   // sand
@@ -578,7 +627,7 @@ function draw(t){
     if(p.type==='puff'){const q=1-p.life/p.max,r=(p.r0+q*p.gr)*k;c.globalAlpha=(1-q)*p.a;if(p.glow){c.shadowColor=p.col;c.shadowBlur=14*k}
       const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,p.col);g.addColorStop(.6,p.col);g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.shadowBlur=0}
     else if(p.type==='heart'){c.fillStyle='#ff5d8f';c.beginPath();const s=5*k;c.moveTo(x,y+s);c.bezierCurveTo(x-s*2,y-s*.5,x-s*.6,y-s*1.8,x,y-s*.6);c.bezierCurveTo(x+s*.6,y-s*1.8,x+s*2,y-s*.5,x,y+s);c.fill()}
-    else if(p.type==='spark'){c.fillStyle='#ffe680';c.save();c.translate(x,y);c.rotate(t*2);c.fillRect(-1*k,-4*k,2*k,8*k);c.fillRect(-4*k,-1*k,8*k,2*k);c.restore()}
+    else if(p.type==='spark'){c.fillStyle=p.col||'#ffe680';c.save();c.translate(x,y);c.rotate(t*2);c.fillRect(-1*k,-4*k,2*k,8*k);c.fillRect(-4*k,-1*k,8*k,2*k);c.restore()}
     else{c.fillStyle='#fff';c.font=`800 ${14*k}px "Baloo 2",sans-serif`;c.textAlign='center';c.fillText(p.txt,x,y)}c.globalAlpha=1});
   // cleaning wand
   if(cleaning){const x=clamp(cleaning.t/1.2,0,1)*W;c.fillStyle='rgba(255,255,255,.18)';c.fillRect(0,0,x,H);c.strokeStyle='#8fa0ad';c.lineWidth=10*k;c.beginPath();c.moveTo(x,0);c.lineTo(x,H*.8);c.stroke();
@@ -596,7 +645,7 @@ let tab='fish',shopDirty=true,lastSig='',holdShop=-1e9;
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.shop'))holdShop=performance.now()});
 for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>setTimeout(()=>holdShop=-1e9,80));
 function ui(){
-  $('#trophyBtn').hidden=!S.won;if(pendingWin&&!OFF&&$('#modal').hidden){pendingWin=false;winGame()}
+  $('#trophyBtn').hidden=!S.won;$('#trophyBtn').lastChild.textContent=S.mythicWon?'Mythic Master':'Master Fish Keeper';if(pendingWin&&!OFF&&$('#modal').hidden){pendingWin=false;winGame()}
   $('#sd').textContent=fmt(S.sd);$('#pearls').textContent=fmt(S.pearls);
   {const tc=tankCount(),tb=$('#tanks');if(view>=tc)view=0;tb.hidden=tc<2;const ts=tc<2?'':[...Array(tc).keys()].map(i=>`${i}:${fishIn(i)}/${tankCap(i)}:${i===view}`).join();
     if(tb.dataset.s!==ts){tb.dataset.s=ts;tb.innerHTML=[...Array(tc).keys()].map(i=>`<button data-view="${i}" aria-pressed="${i===view}">Tank ${i+1} · ${fishIn(i)}/${tankCap(i)}</button>`).join('')}}
@@ -608,7 +657,7 @@ function ui(){
   const m=S.time,hh=Math.floor(m/60),mm=Math.floor(m%60/10)*10;$('#clock').innerHTML=`<svg><use href="#${isNight()?'moon':'sun'}"/></svg>${(hh%12)||12}:${String(mm).padStart(2,'0')} ${hh<12?'AM':'PM'}`;
   $('#lights').textContent=S.lights?'Lights off':'Lights on';
   $('#feedAuto').hidden=!S.ex.feeder;$('#cleanAuto').hidden=!S.ex.vacuum;
-  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+view+S.mer.map(m=>m.tk||0).join('')+'|'+S.xc.join()+(canXChest()?'X':'')+'|'+S.gems.join()+S.xg.map(g=>g.join()).join('/')+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
+  const sig=tab+'|'+S.fish.length+'|'+S.level+'|'+Object.values(S.ex).join()+'|'+view+S.mer.map(m=>m.tk||0).join('')+'|'+S.xc.join()+JSON.stringify(S.th||{})+(S.thOwn||[]).join()+(canXChest()?'X':'')+'|'+S.gems.join()+S.xg.map(g=>g.join()).join('/')+'|'+S.pearls+'|'+(tab==='mine'?S.fish.map(f=>f.id+(f.g>=1?'g':'')+(f.tk||0)).join():'')+(tab==='book'?JSON.stringify(S.book):'')+'|'+affordSig();
   if(performance.now()-holdShop>1500&&(shopDirty||sig!==lastSig)){lastSig=sig;shopDirty=false;renderShop()}
   if(tab==='mine')document.querySelectorAll('#shopBody .mini[data-fid]').forEach(el=>{const f=S.fish.find(x=>x.id===+el.dataset.fid);if(!f||f.g>=1)return;const p=Math.floor(f.g*100);el.querySelector('.gbar i').style.width=p+'%';el.querySelector('.gt').textContent=p+'% grown'});
   if(sel)renderInfo();
@@ -630,31 +679,36 @@ function renderShop(){
         have=k==='chest'&&S.xc.length?`<em>You have 1 + ${S.xc.length} extra (${S.xc.filter(t=>t===view).length}/3 in Tank ${view+1})</em>`:k==='tank'?(own?`<em>Upgraded ${own} time${own>1?'s':''}${tankCount()>1?` · ${tankCount()} tanks`:''}</em>`:''):own?`<em>You have ${e.max>1?own:'it'}${e.max>1?' / '+e.max:''}</em>`:'';
       return`<div class="card"><canvas data-ex="${k}" width="152" height="96"></canvas><div><b>${e.n}</b><small>${desc}</small>${have}</div>
       <div class="btns"><button class="buy" data-ex="${k}" ${max||S.sd<p?'disabled':''}>${max?'Owned':SDI+fmt(p)}</button>${own&&k!=='tank'?`<button class="buy sell" data-sellex="${k}">Sell +${fmt(exSell(k))}</button>`:''}${k==='chest'&&own?chestTradeBtn():''}</div></div>`}).join('')+'</div>';
+    h=h.replace(/<\/div>$/,'')+`<h3 class="grp">Tank themes</h3><p class="note">A whole new look for a tank. Buy a theme once, then use it in any tank.${tankCount()>1?` Themes change the tank you're looking at (Tank ${view+1}).`:''}</p>`+
+      Object.entries(THEMES).map(([k,t])=>{const own=k==='classic'||(S.thOwn||[]).includes(k),on=themeOf(view)===k;
+        return`<div class="card"><canvas data-theme="${k}" width="152" height="96"></canvas><div><b>${t.n}</b><small>${t.d}</small>${on?'<em>In this tank</em>':''}</div>
+        <button class="buy ${own?'alt':''}" data-th="${k}" ${on||(!own&&S.sd<t.p)?'disabled':''}>${on?'In use':own?'Use here':SDI+fmt(t.p)}</button></div>`}).join('')+'</div>';
   }else if(tab==='gems'){
     h=`<p class="note">${tankCount()>1?`<b>Gems go into the tank you're looking at (Tank ${view+1}).</b> `:''}Trade sand dollars, pearls or mermaids for gems. Gems sit on the sand and make fish happy. Moonstone is the most precious: the fish love it so much they sometimes forget to eat! Every Moonstone also makes babies come faster and more likely to be rarer, and lets two Rares have a Legendary baby. Gems sell back for half their sand dollar price.</p><div class="cards">`+
     Object.entries(GEMS).map(([k,g])=>{const own=gemsOf(view).filter(x=>x===k).length,max=own>=g.max,canP=S.pearls>=g.pe&&S.mer.length>=g.me;
-      return`<div class="card"><canvas data-gem="${k}" width="152" height="96"></canvas><div><b>${g.n}</b><small>+${g.h}% happy · you have ${own}/${g.max}</small></div>
-      <div class="btns"><button class="buy" data-gem="${k}" data-pay="sd" ${max||S.sd<g.sd?'disabled':''}>${SDI+fmt(g.sd)}</button>
-      <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button>${own?`<button class="buy sell" data-sellgem="${k}">Sell +${fmt(g.sd/2)}</button>`:''}</div></div>`}).join('')+'</div>';
+      return`<div class="card"><canvas data-gem="${k}" width="152" height="96"></canvas><div><b>${g.n}</b><small>${k==='necklace'?'Turn 100 pearls into a necklace worth 250,000 sand dollars. Keep it in the tank (+5% happy) or sell it!':`+${g.h}% happy`} · you have ${own}/${g.max}</small></div>
+      <div class="btns">${g.sd?`<button class="buy" data-gem="${k}" data-pay="sd" ${max||S.sd<g.sd?'disabled':''}>${SDI+fmt(g.sd)}</button>`:''}
+      <button class="buy alt" data-gem="${k}" data-pay="pe" ${max||!canP?'disabled':''}>${PI_}${g.pe}${g.me?` + ${g.me} mermaid${g.me>1?'s':''}`:''}</button>${own?`<button class="buy sell" data-sellgem="${k}">Sell +${fmt(g.sell||g.sd/2)}</button>`:''}</div></div>`}).join('')+'</div>';
   }else if(tab==='book'){
-    const all=Object.keys(SP),got=all.reduce((n,k)=>n+(S.book[k]||[]).filter(Boolean).length,0),leg=all.filter(k=>(S.book[k]||[])[3]).length;
+    const all=Object.keys(SP),got=all.reduce((n,k)=>n+(S.book[k]||[]).slice(0,4).filter(Boolean).length,0),leg=all.filter(k=>(S.book[k]||[])[3]).length,myth=all.filter(k=>(S.book[k]||[])[4]).length;
     h=`<p class="note">Every fish you get puts a sticker in your Fish Book. Shadows are stickers you still need, even fish from levels you haven't reached yet. Rarer fish sell for more! Once you have two Legendaries of a kind, they'll keep making Legendary babies.</p>
     <div class="prog">Stickers<div class="gbar"><i style="width:${got/all.length/4*100}%"></i></div>${got}/${all.length*4}</div>
     <div class="prog">Legendary<div class="gbar gold"><i style="width:${leg/all.length*100}%"></i></div>${leg}/${all.length}</div>
     <p class="note">${S.won?'<b>You won the Master Fish Keeper Trophy!</b> You collected every Legendary fish.':`Collect a Legendary of every fish (${leg}/${all.length}) to <b>win the game</b> and earn the Master Fish Keeper Trophy!`}</p>
+    ${S.won?`<div class="prog">Mythic<div class="gbar"><i style="width:${myth/all.length*100}%;background:linear-gradient(90deg,#ff5d8f,#ffb84d,#4ade80,#5aa0ff,#c86bff)"></i></div>${myth}/${all.length}</div><p class="note">${S.mythicWon?'<b>You are a Mythic Master!</b> You collected every Mythic fish.':'<b>Bonus:</b> turn Legendaries into Mythic fish in My Fish. Two Mythics have Mythic babies. Collect every Mythic to become a <b>Mythic Master</b>!'}</p>`:''}
     ${S.level<3?`<p class="note"><b>Level ${S.level} Legendaries: ${legHave(S.level)}/${levelFish(S.level).length}.</b> Collect them all to jump to Level ${S.level+1}!</p>`:''}
     <div class="cards">`+all.map(k=>{const s=SP[k],b=S.book[k]||[0,0,0,0],lock=s.l>S.level;
-      return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.filter(Boolean).length}/4`}</small></h4><div class="stk">`+
-      [0,1,2,3].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
+      return`<div class="bk"><h4>${s.n}<small>${lock?`Level ${s.l} fish`:`${b.slice(0,4).filter(Boolean).length}/4${b[4]?' + Mythic':''}`}</small></h4><div class="stk">`+
+      [0,1,2,3,4].map(r=>`<div class="st c${r} ${b[r]?'has':''}"><canvas data-sp="${k}" data-st="${r}" data-has="${b[r]?1:0}" width="152" height="96"></canvas><b>${b[r]?RN[r]:'?'}</b>${b[r]?'':RN[r]+'<br>'}${SDI.replace('class="ico"','class="ico" style="width:12px;height:12px;vertical-align:-2px"')}${fmt(s.sell*RM[r])}</div>`).join('')+'</div></div>'}).join('')+'</div>';
   }else{
     const plan=sellOffPlan(),pv=plan.reduce((t,f)=>t+SP[f.sp].sell*RM[f.r],0);
     const offBtn=plan.length?`<button class="buy sell off" data-selloff>${offArm?`Tap again: sell ${plan.length} fish for +${fmt(pv)}`:`Sell off: keep the best 2 of each kind (+${fmt(pv)})`}</button>`:'';
     // grouped: Legendary at the top down to Common, then by kind of fish (shop order), most grown first
     const kinds=Object.keys(SP);let body='';
-    for(let r=3;r>=0;r--){const inR=S.fish.filter(f=>f.r===r);if(!inR.length)continue;
+    for(let r=4;r>=0;r--){const inR=S.fish.filter(f=>f.r===r);if(!inR.length)continue;
       body+=`<h3 class="grp"><span class="rar r${r}">${RN[r]}</span> ${inR.length} fish</h3>`;
       for(const k of kinds){const g=inR.filter(f=>f.sp===k).sort((a,b)=>b.g-a.g);if(!g.length)continue;const sellable=g.filter(f=>f.g>=1).slice(2);
-        body+=`<div class="sgrp"><span>${SP[k].n} × ${g.length}</span>${sellable.length?`<button class="buy sell" data-sellgrp="${k}:${r}">Sell ${sellable.length} grown, keep 2 (+${fmt(sellable.length*SP[k].sell*RM[r])})</button>`:''}</div>`+g.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini" data-fid="${f.id}"><div><b>${f.name}</b>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small class="gt">${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
+        body+=`<div class="sgrp"><span>${SP[k].n} × ${g.length}</span>${r===3&&S.won?`<button class="buy alt" data-mythic="${k}" ${S.sd<mythicPrice(k)?'disabled':''}>Make one Mythic ${SDI}${fmt(mythicPrice(k))}</button>`:''}${sellable.length?`<button class="buy sell" data-sellgrp="${k}:${r}">Sell ${sellable.length} grown, keep 2 (+${fmt(sellable.length*SP[k].sell*RM[r])})</button>`:''}</div>`+g.map(f=>{const s=SP[f.sp],grown=f.g>=1;return`<div class="mini" data-fid="${f.id}"><div><b>${f.name}</b>${tankCount()>1?` <small>· Tank ${(f.tk||0)+1}</small>`:''}${f.hunger>=70?' <small>(hungry!)</small>':''}<div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div><small class="gt">${grown?'100% grown':Math.floor(f.g*100)+'% grown'}</small></div>
       <button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>Sell ${SDI}${fmt(s.sell*RM[f.r])}</button></div>`}).join('');}
     }
     h=offBtn+`<p class="note">Fish are grouped from Legendary down to Common. "Sell grown, keep 2" sells the grown-up fish in a group but keeps two so they can still have babies. Two Legendaries always have Legendary babies! With Moonstones, two Rares can have a Legendary too.</p>
@@ -672,7 +726,7 @@ function drawIcon(cv){const x=cv.getContext('2d'),w=cv.width,h=cv.height;x.setTr
     if(d.sp==='octopus'||d.sp==='jelly')x.translate(0,-12);if(d.sp==='eel')x.translate(30,0);x.scale(s,s);
     if(d.st==null){DR[d.sp](x,f,.5,false);return}
     const r=+d.st;f.r=r;
-    if(d.has==='1'){if(FILTER&&r)x.filter=['none','hue-rotate(70deg) saturate(1.2)','hue-rotate(200deg) saturate(1.4)','saturate(1.6) brightness(1.15)'][r];if(r){x.shadowColor=RC[r];x.shadowBlur=[0,6,10,16][r]}DR[d.sp](x,f,.5,false)}
+    if(d.has==='1'){if(FILTER&&r)x.filter=rarFilter(r,2);if(r){x.shadowColor=RC[r];x.shadowBlur=[0,6,10,16][r]}DR[d.sp](x,f,.5,false)}
     else{DR[d.sp](x,f,.5,false);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='source-atop';x.fillStyle=r===3?'#7a5a1a':'#3b4a5c';x.globalAlpha=.85;x.fillRect(0,0,w,h);x.globalAlpha=1;x.globalCompositeOperation='source-over'}}
   else if(d.ex){x.scale(1.4,1.4);const k=d.ex;
     if(k==='chest'){x.translate(0,20);dChest(x,0)}else if(k==='book'){x.translate(0,10);x.scale(1.4,1.4);dBook(x)}
@@ -680,11 +734,12 @@ function drawIcon(cv){const x=cv.getContext('2d'),w=cv.width,h=cv.height;x.setTr
     else if(k==='feeder'){x.translate(0,-12);dFeeder(x)}else if(k==='vacuum'){x.translate(0,8);x.scale(1.6,1.6);dVac(x,0)}
     else{x.fillStyle='#8fd3ea';x.fillRect(-30,-18,60,34);x.strokeStyle='#23313b';x.lineWidth=4;x.strokeRect(-30,-18,60,34);x.fillStyle='#e9cf94';x.fillRect(-28,8,56,6);x.fillStyle='#fff';x.font='800 16px "Baloo 2",sans-serif';x.textAlign='center';x.fillText('+',0,4)}}
   else if(d.gem){x.scale(2.6,2.6);dGem(x,d.gem,1)}
+  else if(d.theme){const sv=[W,H];W=w;H=h;x.setTransform(1,0,0,1,0,0);paintWater(x,d.theme,1,w/800*1.6);paintSand(x,d.theme,w/800*1.6);[W,H]=sv}
 }
 function renderInfo(){
   const f=S.fish.find(f=>f.id===sel),box=$('#info');if(!f){sel=null;box.hidden=true;return}
   const s=SP[f.sp],grown=f.g>=1,price=s.sell*RM[f.r];box.hidden=false;
-  box.innerHTML=`<b>${f.name}</b> <span class="rar r${f.r}">${RN[f.r]}</span><div style="font-size:14px">${s.n} · ${grown?'All grown up!':Math.floor(f.g*100)+'% grown'}${f.hunger>=70?' · Hungry!':''}</div>
+  box.innerHTML=`<b>${f.name}</b> <span class="rar r${rainbowFish(f)&&f.r===3?4:f.r}">${f.r===3&&rainbowFish(f)?'Rainbow Legendary':RN[f.r]}</span><div style="font-size:14px">${s.n} · ${grown?'All grown up!':Math.floor(f.g*100)+'% grown'}${f.hunger>=70?' · Hungry!':''}</div>
   <div class="gbar"><i style="width:${Math.floor(f.g*100)}%"></i></div>
   <div class="row"><button class="buy" data-sell="${f.id}" ${grown?'':'disabled'}>${grown?'Sell '+SDI+fmt(price):'Still growing'}</button><button class="small-btn" data-close>Close</button></div>${tankCount()>1?`<div class="row">${[...Array(tankCount()).keys()].filter(i=>i!==(f.tk||0)).map(i=>`<button class="small-btn" data-move="${f.id}" data-to="${i}" ${f.sp!=='snail'&&fishIn(i)>=tankCap(i)?'disabled':''}>Move to Tank ${i+1}</button>`).join('')}</div>`:''}`;
 }
@@ -696,11 +751,12 @@ function shiftHex(hex,deg,sat=1,lit=1){let[r,g,b]=[1,3,5].map(i=>parseInt(hex.su
 function puff(f){
   const night=!S.lights,glowJ=f.sp==='jelly'&&night,glowS=f.sp==='shrimp'&&f.r>0&&night;
   let cols=glowJ?['#a6fdff','#f1a6ff']:glowS?GS[f.r]:PUFF[f.sp];
-  if(!glowJ&&!glowS&&f.r)cols=cols.map(h=>f.r===1?shiftHex(h,70,1.2):f.r===2?shiftHex(h,200,1.4):shiftHex(h,0,1.5,1.15));
+  if(f.r===4)cols=['#ff5d8f','#ffb84d','#ffe066','#4ade80','#5aa0ff','#c86bff'];
+  else if(!glowJ&&!glowS&&f.r)cols=cols.map(h=>f.r===1?shiftHex(h,70,1.2):f.r===2?shiftHex(h,200,1.4):shiftHex(h,0,1.5,1.15));
   const sz=SP[f.sp].size*1.4*(.45+.55*f.g)/800;
   for(let i=0;i<22;i++){const a=R()*TAU,v=.02+R()*.07;parts.push({type:'puff',x:f.x+(R()-.5)*sz*1.2,y:f.y+(R()-.5)*sz*.8,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8,
     life:1.4+R()*.9,max:2.3,r0:4+R()*5,gr:14+R()*18,a:.55+R()*.3,col:cols[i%cols.length],glow:glowJ||glowS})}
-  if(f.r===3)for(let i=0;i<8;i++)parts.push({x:f.x+(R()-.5)*.06,y:f.y+(R()-.5)*.05,vy:-.03,life:1.2,type:'spark'});
+  if(f.r>=3)for(let i=0;i<(f.r===4?16:8);i++)parts.push({x:f.x+(R()-.5)*.06,y:f.y+(R()-.5)*.05,vy:-.03,life:1.2,type:'spark'});
 }
 function sell(id){const f=S.fish.find(f=>f.id===id);if(!f||f.g<1)return;puff(f);const p=SP[f.sp].sell*RM[f.r];S.sd+=p;S.fish=S.fish.filter(x=>x!==f);if(sel===id)sel=null;
   parts.push({x:f.x,y:f.y,vy:-.04,life:1.5,type:'text',txt:'+'+fmt(p)});toast(`Sold ${f.name} for ${fmt(p)} sand dollars!`);shopDirty=true;save()}
@@ -726,12 +782,18 @@ function onClick(e){
     toast(`Sold ${go.length} fish for ${fmt(tot)} sand dollars! You kept the best 2 of each kind.`);shopDirty=true;save();ui();return}
   if(d.xchest!==undefined){if(!canXChest())return;S.sd-=XCHEST_SD;for(const g of ['ruby','sapphire','emerald'])takeGem(g);S.xc.push(view);
     toast(`Another Treasure Chest for Tank ${view+1}! +10% happy`);for(let i=0;i<10;i++)parts.push({x:[.31,.4,.49][S.xc.filter(t=>t===view).length-1]+(R()-.5)*.05,y:.82,vy:-.04,life:1.6,type:'spark'});shopDirty=true;save();ui();return}
+  if(d.th){const k=d.th,t=THEMES[k];S.th=S.th||{};S.thOwn=S.thOwn||[];const own=k==='classic'||S.thOwn.includes(k);
+    if(!own){if(S.sd<t.p)return;S.sd-=t.p;S.thOwn.push(k);toast(`You bought the ${t.n} theme!`)}
+    S.th[view]=k;BG.key='';toast(`Tank ${view+1} is now ${t.n}!`);shopDirty=true;save();ui();return}
+  if(d.mythic){const k=d.mythic,pr=mythicPrice(k);if(!S.won||S.sd<pr)return;const f=S.fish.filter(f=>f.sp===k&&f.r===3).sort((a,b)=>b.g-a.g)[0];if(!f)return;
+    S.sd-=pr;f.r=4;stick(f);for(let i=0;i<14;i++)parts.push({x:f.x+(R()-.5)*.08,y:f.y+(R()-.5)*.06,vy:-.04,life:1.8,type:i%2?'spark':'heart'});
+    toast(`${f.name} the ${SP[k].n} is now MYTHIC! Get two Mythics of a kind to breed more.`);shopDirty=true;save();ui();return}
   if(d.sellgrp){const[k,rs]=d.sellgrp.split(':'),r=+rs,g=S.fish.filter(f=>f.sp===k&&f.r===r).sort((a,b)=>b.g-a.g),go=g.filter(f=>f.g>=1).slice(2);if(!go.length)return;
     let tot=0;for(const f of go){tot+=SP[f.sp].sell*RM[f.r];if(inView(f))puff(f)}const ids=new Set(go.map(f=>f.id));S.fish=S.fish.filter(f=>!ids.has(f.id));if(ids.has(sel))sel=null;
     S.sd+=tot;toast(`Sold ${go.length} ${RN[r]} ${SP[k].n}${go.length>1?'s':''} for ${fmt(tot)} sand dollars!`);shopDirty=true;save();ui();return}
   if(d.sellex){const k=d.sellex,own=k==='mermaid'?merOf(view).length:S.ex[k];if(!own||k==='tank')return;
     if(k==='mermaid'){S.mer.splice(S.mer.lastIndexOf(merOf(view).pop()),1)}else S.ex[k]--;const v=exSell(k);S.sd+=v;toast(`Sold the ${EX[k].n.replace(/"/g,'')} for ${fmt(v)} sand dollars.`)}
-  else if(d.sellgem){const k=d.sellgem,gl=gemsOf(view),i=gl.lastIndexOf(k);if(i<0)return;gl.splice(i,1);const v=GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
+  else if(d.sellgem){const k=d.sellgem,gl=gemsOf(view),i=gl.lastIndexOf(k);if(i<0)return;gl.splice(i,1);const v=GEMS[k].sell||GEMS[k].sd/2;S.sd+=v;S.fish.forEach(pickT);toast(`Sold a ${GEMS[k].n} for ${fmt(v)} sand dollars.`)}
   else
   if(d.buy){const s=SP[d.buy];if(!roomFor(d.buy)){toast(d.buy==='snail'?`You have the most snails you can have (${SNAIL_MAX})!`:'Your tank is full! Sell some fish or buy a Bigger Tank.');return}if(s.l>S.level||S.sd<s.buy)return;S.sd-=s.buy;const tk=d.buy==='snail'?view:tankWithRoom(view),f=newFish(d.buy,0,.2+R()*.6,.08,tk);S.fish.push(f);toast(`Welcome, ${f.name} the ${s.n}!`+(tk!==view?` (in Tank ${tk+1})`:''))}
   else if(d.ex&&!d.gem){const k=d.ex,e_=EX[k];
@@ -809,7 +871,8 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();save()}else if(hiddenAt){catchUp((Date.now()-hiddenAt)/1000);hiddenAt=0;last=performance.now();ui()}});
 addEventListener('pagehide',save);
 function winGame(){
-  const m=$('#modal');m.innerHTML=`<div class="box"><svg class="big"><use href="#trophy"/></svg><h3>You win!</h3><p>You collected a Legendary of every fish in the Fish Book. You are a <b>Master Fish Keeper!</b></p><p>Your trophy is next to the title. Keep playing as long as you like!</p><button id="ok">Keep playing</button></div>`;m.hidden=false;
+  const mm=S.mythicWon,m=$('#modal');m.innerHTML=mm?`<div class="box" style="border-color:#c86bff"><svg class="big" style="filter:hue-rotate(280deg) saturate(1.6) drop-shadow(0 6px 10px rgba(0,0,0,.3))"><use href="#trophy"/></svg><h3 style="color:#a24bd8">Mythic Master!</h3><p>You collected a <b>Mythic</b> of every fish. That's the rarest collection in the whole ocean!</p><button id="ok">Keep playing</button></div>`
+   :`<div class="box"><svg class="big"><use href="#trophy"/></svg><h3>You win!</h3><p>You collected a Legendary of every fish in the Fish Book. You are a <b>Master Fish Keeper!</b></p><p>Your trophy is next to the title. Now you can make <b>Mythic</b> fish in My Fish for a bonus collection!</p><button id="ok">Keep playing</button></div>`;m.hidden=false;
   $('#ok').onclick=()=>{m.hidden=true};for(let i=0;i<60;i++)parts.push({x:R(),y:.2+R()*.6,vy:-.04-R()*.04,life:2.5,type:i%3?'spark':'heart'});save();
 }
 $('#trophyBtn').addEventListener('click',winGame);
