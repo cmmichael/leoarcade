@@ -24,6 +24,8 @@ header p{margin:4px 0 0;color:var(--mute)}
 .hearts{color:var(--red);font-size:20px;letter-spacing:2px}
 .num{color:var(--yel)}
 .meter{width:90px;height:12px;border-radius:99px;background:#3a2d66;overflow:hidden}.meter b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yel),var(--pink))}
+.wavebtn{min-height:36px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;padding:0 10px}
+.waves{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}.waves button{min-height:52px;border-radius:12px;border:3px solid var(--line);background:transparent;color:var(--ink);font:400 24px 'Lilita One',sans-serif;cursor:pointer}.waves button.on{background:var(--yel);border-color:var(--yel);color:#1c1240}
 .forms{display:flex;gap:6px}
 .forms button{min-height:36px;min-width:40px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 14px Nunito,sans-serif;cursor:pointer;padding:0 8px}
 .forms button.on{background:var(--yel);border-color:var(--yel);color:#1c1240}
@@ -79,12 +81,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </header>
 
 <div class="hud" aria-live="polite">
-  <span class="grp">Wave <span class="num" id="hWave">1</span></span>
+  <span class="grp"><button class="wavebtn" id="bWave" title="Pick a wave">Wave <span class="num" id="hWave">1</span> &#9662;</button></span>
   <span class="grp hearts" id="hHearts" aria-label="hearts"></span>
   <span class="grp">Damage <span class="num" id="hDmg">5</span></span>
   <span class="grp">Curls <span class="num" id="hCurl">0/4</span></span>
   <span class="grp">Boss stars <span class="meter"><b id="hStars"></b></span> <span id="hStarN">0/7</span></span>
   <span class="grp">Form <span class="forms" id="hForms"><button data-f="1">1</button><button data-f="2">2</button><button data-f="3">3</button><button data-f="4">4</button><button data-f="5">5</button></span></span>
+  <span class="grp" id="hTP">Too Powerful <span id="hTPc"></span></span>
 </div>
 <div class="frame" id="frame">
   <canvas id="cv" width="960" height="600" aria-label="Game area"></canvas>
@@ -112,6 +115,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <div class="choices" id="mChoices"></div>
       <p class="fb" id="mFb"></p>
       <button class="ghost" id="mClose">Back to the game</button>
+    </div>
+  </div>
+
+  <div class="ov" id="ovWave">
+    <div class="card">
+      <h2>Pick a wave</h2>
+      <p>Higher waves have faster stars and tougher bosses. You keep your damage, curls and forms.</p>
+      <div class="waves" id="wList"></div>
+      <button class="ghost" id="wClose">Back to the game</button>
     </div>
   </div>
 
@@ -144,7 +156,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <li><b>Form 2: Rainbow eye.</b> Press Space to charge. Energy runs purple, blue, green, yellow, orange, red, then into the eye, and it fires everywhere from every part it went through.</li>
     <li><b>Form 3: Digger.</b> Pick saws (Z), hammers (X) or diamonds (C). With saws out, they hit anything close. Press the down arrow to dig underground, where sparks can't hit you. Come back up with the up arrow and you blast a rock geyser.</li>
     <li><b>Form 4: Caped hero.</b> Lightning hands (Space), rainbow ball blast (O), heal (H), warp (W), leg saws (S). Every attack runs out, so press R and the star under your legs reloads them all.</li>
-    <li><b>Form 5: Too Powerful.</b> Unlocked by beating the fourth Star Boss. Hold Space and it fires every attack from the other four forms at once: gem darts, the rainbow blast, hammer shockwave, diamonds, saws, lightning, the rainbow ball and leg saws. No reloading!</li>
+    <li><b>Form 5: Too Powerful.</b> To unlock it, beat a Star Boss in every form: once in Form 1, once in Form 2, once in Form 3 and once in Form 4. The HUD shows which ones are checked off. Hold Space and it fires every attack from the other four forms at once: gem darts, the rainbow blast, hammer shockwave, diamonds, saws, lightning, the rainbow ball and leg saws. No reloading!</li>
+    <li><b>Pick any wave.</b> Tap the Wave button at the top to jump to any wave from 1 to 10. Higher waves have faster stars and tougher bosses.</li>
     <li><b>Hearts.</b> Sparks cost a heart. If you run out, you try the wave again, but you keep your damage, curls and forms. The game saves on this device.</li>
   </ul>
 </section>
@@ -170,8 +183,9 @@ const bgStars=Array.from({length:120},()=>[rnd(0,960),rnd(0,GROUND),rnd(.6,2.2)]
 function load(){try{return JSON.parse(localStorage.getItem('starSmasher')||'null')}catch(e){return null}}
 function save(){try{localStorage.setItem('starSmasher',JSON.stringify(G))}catch(e){}}
 const saved=load();
-function freshG(){return{age,solved:0,unlocked:1,bosses:0,form:1}}
+function freshG(){return{age,solved:0,unlocked:1,bosses:0,form:1,beatIn:[]}}
 
+const MAXWAVE=10,wv=()=>Math.min(MAXWAVE,G.wave||G.bosses+1);
 const dmg=()=>BASE+G.solved, curls=()=>Math.min(4,Math.floor(G.solved/10));
 
 /* ---------- wave ---------- */
@@ -196,19 +210,23 @@ function hurtFoe(e,n){
 }
 function hitArea(x,y,r,n){let k=0;for(const e of foes())if(dist(x,y,e.x,e.y)<r+rad(e)){hurtFoe(e,n);k++}return k}
 function spawnStar(){
-  const w=G.bosses,side=Math.random()<.5;
+  const side=Math.random()<.5;
   S.stars.push({x:side?-30:W+30,y:rnd(70,330),vx:(side?1:-1)*rnd(50,90),vy:rnd(-30,30),hp:STAR_HP,max:STAR_HP,cd:rnd(1.5,3),flash:0,rot:rnd(0,6),wob:rnd(0,6)});
   S.spawned++;
 }
 function bossDown(){
   const b=S.boss;for(let i=0;i<6;i++)burst(b.x+rnd(-80,80),b.y+rnd(-70,70),30,'rb',320);
-  S.esh=[];G.bosses++;
-  const nf=G.bosses+1;let title,text,btn;
-  if(nf<=5&&G.unlocked<nf){G.unlocked=nf;G.form=nf;title='The boss joined the good guys!';text=`You unlocked Form ${nf}: ${FORMS[nf]}! You can switch forms anytime with the Form buttons or keys 1 to ${nf}.`;btn='Transform!'}
-  else if(G.bosses===5){title="You're one of the good guys!";text='You beat all five Star Bosses with all five forms. Keep playing to smash even tougher stars, and keep doing math to get stronger.';btn='Keep playing'}
+  S.esh=[];G.bosses++;G.wave=wv()+1;
+  // forms 2-4 unlock one per boss; form 5 needs a boss beaten in each of forms 1-4
+  const bi=G.beatIn||(G.beatIn=[]),inForm=G.form;if(!bi.includes(inForm))bi.push(inForm);
+  const need=[1,2,3,4].filter(f=>!bi.includes(f));let title,text,btn;
+  if(G.unlocked<4){const nf=G.unlocked+1;G.unlocked=nf;G.form=nf;title='The boss joined the good guys!';text=`You unlocked Form ${nf}: ${FORMS[nf]}! You can switch forms anytime with the Form buttons or keys 1 to ${nf}.`+(inForm<5?` You beat this boss in Form ${inForm}, so that one is checked off for Too Powerful.`:'');btn='Transform!'}
+  else if(G.unlocked===4&&!need.length){G.unlocked=5;G.form=5;title='TOO POWERFUL!';text='You beat a Star Boss in every form, 1, 2, 3 and 4! You unlocked Form 5: Too Powerful. It fires every attack from all four forms at once.';btn='Transform!'}
+  else if(G.unlocked===4){title='Star Boss smashed!';text=`Form ${inForm} is checked off. To unlock Too Powerful, beat a boss in Form ${need.join(' and Form ')}.`;btn='Next wave'}
+  else if(inForm===5&&!G.won){G.won=true;title="You're one of the good guys!";text='You beat a Star Boss with Too Powerful. You beat the game! Keep playing to smash even tougher stars, and keep doing math to get stronger.';btn='Keep playing'}
   else{title='Star Boss smashed!';text='Another boss joins the good guys. The next stars are even faster!';btn='Next wave'}
   save();
-  setTimeout(()=>{paused=true;showMsg(title,text,btn,()=>{hide('ovMsg');startWave('Wave '+(G.bosses+1)+'. Here come the stars!')})},900);
+  setTimeout(()=>{paused=true;showMsg(title,text,btn,()=>{hide('ovMsg');startWave('Wave '+wv()+'. Here come the stars!')})},900);
 }
 
 /* ---------- attacks ---------- */
@@ -306,7 +324,7 @@ function update(dt){
   for(const r of S.rings){r.r+=dt*(r.vis?500:600);if(r.dmg)for(const e of foes())if(!r.hit.has(e)&&dist(r.x,r.y,e.x,e.y)<r.r+rad(e)){r.hit.add(e);hurtFoe(e,r.dmg)}}
   S.rings=S.rings.filter(r=>r.r<r.max);
   // spawning + stars
-  const w=G.bosses,alive=S.stars.filter(s=>s.hp>0).length;
+  const w=wv()-1,alive=S.stars.filter(s=>s.hp>0).length;
   if(!S.boss&&!S.forming){S.spawnCd-=dt;if(S.spawned<7&&alive<4&&S.spawnCd<=0){spawnStar();S.spawnCd=rnd(1,2)}}
   for(const s of S.stars){if(s.hp<=0)continue;s.flash-=dt;s.wob+=dt;s.rot+=dt*1.5;
     s.x+=s.vx*dt;s.y+=(s.vy+Math.sin(s.wob*2)*40)*dt;
@@ -315,7 +333,7 @@ function update(dt){
   S.stars=S.stars.filter(s=>s.hp>0);
   for(const o of S.fly){o.t+=dt}S.fly=S.fly.filter(o=>o.t<1);
   if(!S.boss&&!S.forming&&S.collected>=7&&!S.stars.length&&!S.fly.length){S.forming=.001;S.esh=[];toast('The 7 stars are connecting...',2.5)}
-  if(S.forming){S.forming+=dt;if(S.forming>2.4){S.forming=0;const lvl=G.bosses;
+  if(S.forming){S.forming+=dt;if(S.forming>2.4){S.forming=0;const lvl=wv()-1;
     S.boss={boss:1,x:480,y:190,hp:BOSS_HP,max:BOSS_HP,cd:2,cd2:3.5,flash:0,name:BOSSN[Math.min(lvl,4)],vx:70+lvl*15,lvl};toast(S.boss.name+' has 1,000 health!',3)}}
   if(S.boss&&S.boss.hp>0){const b=S.boss;b.flash-=dt;b.x+=b.vx*dt;if(b.x<160&&b.vx<0||b.x>W-160&&b.vx>0)b.vx*=-1;b.y=190+Math.sin(t*.9)*40;
     b.cd-=dt;b.cd2-=dt;const v=180+b.lvl*20;
@@ -493,7 +511,7 @@ function draw(){
   // constellation progress (top right)
   const mx=W-110,my=70,ms=.42;c.save();c.globalAlpha=.9;c.strokeStyle='rgba(255,226,122,.35)';c.lineWidth=2;c.beginPath();for(const[a,b]of EDGES){if(a<S.collected&&b<S.collected){c.moveTo(mx+CON[a][0]*ms,my+CON[a][1]*ms);c.lineTo(mx+CON[b][0]*ms,my+CON[b][1]*ms)}}c.stroke();
   CON.forEach(([x,y],i)=>{const flying=S.fly.some(o=>o.i===i);starPath(mx+x*ms,my+y*ms,8,0);c.fillStyle=i<S.collected&&!flying?'#ffd23a':'rgba(255,255,255,.12)';c.fill()});c.restore();
-  if(S.forming){const k=Math.min(1,S.forming/1.6);drawBossShape(mx+(480-mx)*k,my+(190-my)*k,ms+(1-ms)*k,1,false,G.bosses)}
+  if(S.forming){const k=Math.min(1,S.forming/1.6);drawBossShape(mx+(480-mx)*k,my+(190-my)*k,ms+(1-ms)*k,1,false,wv()-1)}
   for(const o of S.fly){const k=o.t*o.t*(3-2*o.t),tx=mx+CON[o.i][0]*ms,ty=my+CON[o.i][1]*ms;starPath(o.x+(tx-o.x)*k,o.y+(ty-o.y)*k-Math.sin(o.t*Math.PI)*80,14-6*k,o.t*8);c.fillStyle='#ffd23a';c.fill()}
   if(S.boss&&S.boss.hp>0)drawBossShape(S.boss.x,S.boss.y,1,1,S.boss.flash>0,S.boss.lvl);
   S.stars.forEach(drawStarFoe);
@@ -553,15 +571,19 @@ function buildPadText(){
 $('pad').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;
   if(k==='attack'){hold=true;attack()}else if(k==='math')openMath();else special(k)});
 addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+$('bWave').addEventListener('click',()=>{if(paused||!S)return;hold=false;paused=true;$('wList').innerHTML=Array.from({length:MAXWAVE},(_,i)=>`<button data-w="${i+1}" class="${i+1===wv()?'on':''}">${i+1}</button>`).join('');show('ovWave')});
+$('wList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;G.wave=+b.dataset.w;save();hide('ovWave');startWave('Wave '+G.wave+'. Here come the stars!')});
+$('wClose').addEventListener('click',()=>{hide('ovWave');paused=false;last=performance.now()});
 $('hForms').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setForm(+b.dataset.f)});
 function setForm(f){if(!S||paused||f>G.unlocked||f===G.form)return;if(S.p.ug)popUp();G.form=f;S.charge=-1;save();buildPad();burst(S.p.x,S.p.y,40,'rb',260);toast('Form '+f+': '+FORMS[f]+'!',2)}
 let hudT=0;
 function hud(){
   if(!S||!G)return;const p=S.p;
-  $('hWave').textContent=G.bosses+1;$('hHearts').innerHTML='&#9829;'.repeat(Math.max(0,p.hp))+'<span style="color:#3a2d66">'+'&#9829;'.repeat(MAXHP-Math.max(0,p.hp))+'</span>';
+  $('hWave').textContent=wv();$('hHearts').innerHTML='&#9829;'.repeat(Math.max(0,p.hp))+'<span style="color:#3a2d66">'+'&#9829;'.repeat(MAXHP-Math.max(0,p.hp))+'</span>';
   $('hDmg').textContent=dmg();$('hCurl').textContent=curls()+'/4';
   const sc=S.boss?7:S.collected;$('hStars').style.width=sc/7*100+'%';$('hStarN').textContent=S.boss?'BOSS!':sc+'/7';
-  [...$('hForms').children].forEach(b=>{const f=+b.dataset.f;b.disabled=f>G.unlocked;b.classList.toggle('on',f===G.form);b.title=FORMS[f]});
+  [...$('hForms').children].forEach(b=>{const f=+b.dataset.f;b.disabled=f>G.unlocked;b.classList.toggle('on',f===G.form);b.title=f===5&&G.unlocked<5?'Beat a boss in forms 1, 2, 3 and 4 to unlock':FORMS[f]});
+  const bi=G.beatIn||[];$('hTP').style.display=G.unlocked>=5?'none':'flex';$('hTPc').innerHTML=[1,2,3,4].map(f=>bi.includes(f)?`<span style="color:#7fe0a0">${f}&#10003;</span>`:`<span style="opacity:.45">${f}</span>`).join(' ');
   if(G.form===4){const dis=(k,v,txt)=>{const b=document.querySelector(`[data-k="${k}"]`);if(b){b.disabled=v;const s=b.querySelector('small');if(txt&&s)s.textContent=txt}};
     dis('reload',S.cd.reload>0,S.cd.reload>0?'ready in '+Math.ceil(S.cd.reload)+'s':'R · refill all');dis('heal',S.cd.heal>0,S.cd.heal>0?'ready in '+Math.ceil(S.cd.heal)+'s':'H · +1 heart');dis('warp',S.cd.warp>0,S.cd.warp>0?'ready in '+Math.ceil(S.cd.warp)+'s':'W · teleport')}
   if(G.form===3){const d=document.querySelector('[data-k="dig"]'),u=document.querySelector('[data-k="up"]');if(d)d.disabled=p.ug||p.ugE<1;if(u)u.disabled=!p.ug}
@@ -572,8 +594,8 @@ function showMsg(h,p,b,fn){$('gTitle').textContent=h;$('gText').textContent=p;$(
 
 $('ages').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;age=+b.dataset.a;[...$('ages').children].forEach(x=>x.classList.toggle('sel',x===b))});
 $('bStart').addEventListener('click',()=>{G=freshG();save();hide('ovTitle');startWave('Smash 7 stars to make the Star Boss appear!')});
-$('bCont').addEventListener('click',()=>{G=saved;G.age=age;hide('ovTitle');startWave('Welcome back! Wave '+(G.bosses+1)+'.')});
-if(saved&&saved.solved+saved.bosses>0){age=saved.age||7;[...$('ages').children].forEach(x=>x.classList.toggle('sel',+x.dataset.a===age));const b=$('bCont');b.style.display='inline-block';b.textContent=`Continue (wave ${saved.bosses+1}, damage ${BASE+saved.solved})`}
+$('bCont').addEventListener('click',()=>{G=saved;G.age=age;G.beatIn=G.beatIn||[];hide('ovTitle');startWave('Welcome back! Wave '+wv()+'.')});
+if(saved&&saved.solved+saved.bosses>0){age=saved.age||7;[...$('ages').children].forEach(x=>x.classList.toggle('sel',+x.dataset.a===age));const b=$('bCont');b.style.display='inline-block';b.textContent=`Continue (wave ${saved.wave||saved.bosses+1}, damage ${BASE+saved.solved})`}
 cv.addEventListener('pointerdown',e=>{if(paused||!S)return;const r=cv.getBoundingClientRect();S.tgt=[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]});
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('.ov'))return;
