@@ -27,8 +27,14 @@ public/
       index.html              2D ghost-and-pyramid math game (canvas, no libraries)
       cover.jpg               16:9 card image (1600x900)
       leo-drawing.jpg         Leo's original drawing of the character, shown on the game page
+src/worker.js                 runs first on every request: closes the site 9 pm–8 am Pacific
 wrangler.jsonc                Cloudflare Worker config (serves ./public)
 ```
+
+## Operating hours
+
+The site is open 8:00 am to 9:00 pm Pacific time. Outside those hours `src/worker.js` answers every
+request with an "Operating hours are over" page. Change `OPEN_HOUR` / `CLOSE_HOUR` in that file to adjust.
 
 ## Add a new game
 

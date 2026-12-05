@@ -1,9 +1,13 @@
 {
-  // Leo's Arcade: a static site served by Cloudflare Workers (static assets only, no server code).
+  // Leo's Arcade: a static site served by Cloudflare Workers.
+  // src/worker.js runs first on every request and closes the site 9 pm to 8 am Pacific.
   "name": "leoarcade",
   "compatibility_date": "2026-10-01",
+  "main": "src/worker.js",
   "assets": {
     "directory": "./public",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
   }
 }
