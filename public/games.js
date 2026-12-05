@@ -50,5 +50,15 @@ window.LEO_GAMES = [
     tags: ["Fish", "Shop", "Breeding", "3 levels"],
     added: "2026-11-28",
     accent: "#4fc3e8"
+  },
+  {
+    slug: "star-smasher",
+    title: "Star Smasher",
+    href: "/games/star-smasher/",
+    cover: "/games/star-smasher/cover.jpg",
+    blurb: "Smash evil stars in space! Every 7 stars connect into a 1,000-health Star Boss. Do math for more damage and curl helpers, and beat bosses to transform through Leo's four forms.",
+    tags: ["Math", "Space", "Bosses", "4 forms"],
+    added: "2026-12-04",
+    accent: "#ff5fae"
   }
 ];
