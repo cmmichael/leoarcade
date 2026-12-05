@@ -51,7 +51,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .ghost{color:var(--yel);border-color:var(--yel);margin-top:6px}
 .q{font-family:"Lilita One",sans-serif;font-size:clamp(40px,7vw,64px);margin:6px 0;color:#fff}
 .dots{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:4px 0 8px}
-.dots span{display:flex;gap:4px;flex-wrap:wrap;max-width:140px;justify-content:center}
+.dots span{display:flex;gap:4px;flex-wrap:wrap;max-width:120px;justify-content:center;padding:6px;border:2px dashed var(--line);border-radius:12px}
 .dots i{width:16px;height:16px;border-radius:50%;background:var(--yel)}.dots i.x{background:#3a2d66;outline:2px solid var(--red)}
 .choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
 .choices button{min-height:64px;border-radius:14px;border:0;background:#fff;color:#1c1240;font:400 30px "Lilita One",sans-serif;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35)}
@@ -75,7 +75,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <header>
   <a class="homelink" href="/">&larr; Leo&rsquo;s Arcade</a>
   <h1>Star Smasher</h1>
-  <p>A space battle starring Leo's own four-form hero. One of the good guys.</p>
+  <p>A space battle starring Leo's own five-form hero. One of the good guys.</p>
 </header>
 
 <div class="hud" aria-live="polite">
@@ -84,7 +84,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <span class="grp">Damage <span class="num" id="hDmg">5</span></span>
   <span class="grp">Curls <span class="num" id="hCurl">0/4</span></span>
   <span class="grp">Boss stars <span class="meter"><b id="hStars"></b></span> <span id="hStarN">0/7</span></span>
-  <span class="grp">Form <span class="forms" id="hForms"><button data-f="1">1</button><button data-f="2">2</button><button data-f="3">3</button><button data-f="4">4</button></span></span>
+  <span class="grp">Form <span class="forms" id="hForms"><button data-f="1">1</button><button data-f="2">2</button><button data-f="3">3</button><button data-f="4">4</button><button data-f="5">5</button></span></span>
 </div>
 <div class="frame" id="frame">
   <canvas id="cv" width="960" height="600" aria-label="Game area"></canvas>
@@ -127,22 +127,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <p class="keys" id="keys"></p>
 
 <section class="about">
-  <h2>Leo's four forms</h2>
+  <h2>Leo's five forms</h2>
   <div class="gallery">
     <figure><img src="leo-form-1.jpg" alt="Leo's drawing of form 1: a yellow bubbly hero with four gem hands, spiky wings, a red scribble heart head, and orange, red, purple and blue curls on strings" loading="lazy"><figcaption>Form 1: the curl helpers float on strings.</figcaption></figure>
     <figure><img src="leo-form-2.jpg" alt="Leo's drawing of form 2: a huge striped body with a rainbow diamond eye, yellow shards, blue energy and spiky wheels" loading="lazy"><figcaption>Form 2: the rainbow diamond eye.</figcaption></figure>
     <figure><img src="leo-form-3.jpg" alt="Leo's drawing of form 3: two block arms covered in rainbow diamonds, with saws and hammers, and a smiling face" loading="lazy"><figcaption>Form 3: saws, hammers and diamonds, and it can dig.</figcaption></figure>
     <figure><img src="leo-form-4.jpg" alt="Leo's drawing of form 4: a hero with heart eyes, a rainbow ball above its head, a blue cape, lightning hands, pink leg saws and a pink star" loading="lazy"><figcaption>Form 4: "one of the good guys."</figcaption></figure>
+    <figure><img src="leo-form-5.jpg" alt="Leo's drawing of form 5, Too Powerful: a rainbow ring core with red, orange and green beams shooting out, surrounded by blue, pink and grey orbiting loops" loading="lazy"><figcaption>Form 5: Too Powerful. Pure energy that fires every attack.</figcaption></figure>
   </div>
   <h2>How to play</h2>
   <ul class="rules">
     <li><b>Smash the stars.</b> Each star has 50 health and shoots sparks at you. Move with the arrow keys or tap where you want to go. Hold Space (or the yellow button) to attack. It aims at the closest star by itself.</li>
-    <li><b>Math makes you stronger.</b> Press M and solve a problem. Every right answer adds +1 damage to every attack, forever.</li>
+    <li><b>Math makes you stronger.</b> Press M and solve a multiplication problem. Age 6 starts with counting in groups. Every right answer adds +1 damage to every attack, forever.</li>
     <li><b>Curl helpers.</b> Every 10 math problems, a curl joins you: orange, then red, purple and blue. Curls fly around you, and their spikes hit stars by themselves.</li>
     <li><b>Star Boss.</b> Every star you beat flies to the top corner. When 7 are there, they connect and make a Star Boss with 1,000 health. Beat it and it joins the good guys, and you unlock your next form. Switch forms anytime with 1, 2, 3, 4.</li>
     <li><b>Form 2: Rainbow eye.</b> Press Space to charge. Energy runs purple, blue, green, yellow, orange, red, then into the eye, and it fires everywhere from every part it went through.</li>
     <li><b>Form 3: Digger.</b> Pick saws (Z), hammers (X) or diamonds (C). With saws out, they hit anything close. Press the down arrow to dig underground, where sparks can't hit you. Come back up with the up arrow and you blast a rock geyser.</li>
     <li><b>Form 4: Caped hero.</b> Lightning hands (Space), rainbow ball blast (O), heal (H), warp (W), leg saws (S). Every attack runs out, so press R and the star under your legs reloads them all.</li>
+    <li><b>Form 5: Too Powerful.</b> Unlocked by beating the fourth Star Boss. Hold Space and it fires every attack from the other four forms at once: gem darts, the rainbow blast, hammer shockwave, diamonds, saws, lightning, the rainbow ball and leg saws. No reloading!</li>
     <li><b>Hearts.</b> Sparks cost a heart. If you run out, you try the wave again, but you keep your damage, curls and forms. The game saves on this device.</li>
   </ul>
 </section>
@@ -155,7 +157,7 @@ const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),dist=(a,b,x,y)=>Math.hypot(a-x,b-y);
 const GROUND=530,MAXHP=5,BASE=5,STAR_HP=50,BOSS_HP=1000;
 const CURLS=[['orange','#ff8a2a'],['red','#ef3b4a'],['purple','#a35be0'],['blue','#3fb2ea']];
-const FORMS={1:'Curl Form',2:'Rainbow Eye',3:'Digger',4:'Caped Hero'};
+const FORMS={1:'Curl Form',2:'Rainbow Eye',3:'Digger',4:'Caped Hero',5:'Too Powerful'};
 const BOSSN=['Star Boss','Blazing Star Boss','Comet Star Boss','Supernova Star Boss','Mega Star Boss'];
 const CON=[[0,-75],[-85,-25],[85,-25],[-30,10],[30,10],[-55,75],[55,75]],EDGES=[[0,3],[0,4],[1,3],[2,4],[3,4],[3,5],[4,6]];
 const ENERGY=[['#a35be0',-82,-6],['#3fb2ea',-62,22],['#3cc46a',-26,34],['#f5d84a',26,34],['#ff8a2a',62,22],['#ef3b4a',82,-6]];
@@ -202,8 +204,8 @@ function bossDown(){
   const b=S.boss;for(let i=0;i<6;i++)burst(b.x+rnd(-80,80),b.y+rnd(-70,70),30,'rb',320);
   S.esh=[];G.bosses++;
   const nf=G.bosses+1;let title,text,btn;
-  if(nf<=4&&G.unlocked<nf){G.unlocked=nf;G.form=nf;title='The boss joined the good guys!';text=`You unlocked Form ${nf}: ${FORMS[nf]}! You can switch forms anytime with the Form buttons or keys 1 to ${nf}.`;btn='Transform!'}
-  else if(G.bosses===4){title="You're one of the good guys!";text='You beat all four Star Bosses with all four forms. Keep playing to smash even tougher stars, and keep doing math to get stronger.';btn='Keep playing'}
+  if(nf<=5&&G.unlocked<nf){G.unlocked=nf;G.form=nf;title='The boss joined the good guys!';text=`You unlocked Form ${nf}: ${FORMS[nf]}! You can switch forms anytime with the Form buttons or keys 1 to ${nf}.`;btn='Transform!'}
+  else if(G.bosses===5){title="You're one of the good guys!";text='You beat all five Star Bosses with all five forms. Keep playing to smash even tougher stars, and keep doing math to get stronger.';btn='Keep playing'}
   else{title='Star Boss smashed!';text='Another boss joins the good guys. The next stars are even faster!';btn='Next wave'}
   save();
   setTimeout(()=>{paused=true;showMsg(title,text,btn,()=>{hide('ovMsg');startWave('Wave '+(G.bosses+1)+'. Here come the stars!')})},900);
@@ -221,11 +223,24 @@ function attack(){
     else if(S.weapon==='hammer'){S.atkCd=.7;S.slam=.35;S.rings.push({x:p.x,y:p.y,r:20,max:170,dmg:dmg()*3,hit:new Set(),col:'#f5d84a'})}
     else{S.atkCd=.6;for(let i=0;i<3;i++)shoot(p.x+(i-1)*40,p.y-30,tg,{kind:'diamond',dmg:dmg()*2,home:6,sp:430,r:10,col:['#ef3b4a','#3cc46a','#a35be0'][i]})}
   }
+  else if(f===5){tooPowerful(tg)}
   else{if(S.ammo.zap<=0){toastOnce('Out of lightning! Press R to reload with your star.');return}
     S.atkCd=.35;S.ammo.zap--;let from={x:p.x+70,y:p.y-4};const hit=new Set();
     for(let k=0;k<3;k++){let b=null,bd=520;for(const e of foes()){if(hit.has(e))continue;const d=dist(from.x,from.y,e.x,e.y);if(d<bd){bd=d;b=e}}
       if(!b)break;hit.add(b);S.zaps.push({x1:from.x,y1:from.y,x2:b.x,y2:b.y,t:.25});hurtFoe(b,dmg()*2);from=b}
     if(!hit.size)S.zaps.push({x1:p.x+70,y1:p.y,x2:p.x+rnd(-200,200),y2:p.y-250,t:.2});buildPadText()}
+}
+function tooPowerful(tg){
+  // every attack from forms 1-4 at once, no ammo needed
+  const p=S.p;S.atkCd=.28;for(const sd of[-1,1])shoot(p.x+sd*58,p.y-44,tg,{kind:'dart',dmg:dmg(),home:2});
+  if(S.bigCd>0)return;S.bigCd=1.4;
+  fireRainbow();
+  S.slam=.35;S.rings.push({x:p.x,y:p.y,r:20,max:170,dmg:dmg()*3,hit:new Set(),col:'#f5d84a'});
+  for(let i=0;i<3;i++)shoot(p.x+(i-1)*40,p.y-30,tg,{kind:'diamond',dmg:dmg()*2,home:6,sp:430,r:10,col:['#ef3b4a','#3cc46a','#a35be0'][i]});
+  let from={x:p.x+70,y:p.y-4};const hit=new Set();
+  for(let k=0;k<3;k++){let b=null,bd=520;for(const e of foes()){if(hit.has(e))continue;const d=dist(from.x,from.y,e.x,e.y);if(d<bd){bd=d;b=e}}if(!b)break;hit.add(b);S.zaps.push({x1:from.x,y1:from.y,x2:b.x,y2:b.y,t:.25});hurtFoe(b,dmg()*2);from=b}
+  shoot(p.x,p.y-64,tg,{kind:'orb',dmg:dmg()*6,home:4,sp:380,r:16,boom:120});
+  if(!S.legSaws.length)for(const sd of[-1,1])S.legSaws.push({x:p.x+sd*14,y:p.y+50,vx:sd*560,vy:-120,t:0,tick:0});
 }
 let lastTO='';function toastOnce(s){if(lastTO!==s||!S.toasts.length)toast(s,2);lastTO=s}
 function fireRainbow(){
@@ -256,7 +271,7 @@ function popUp(){const p=S.p;p.ug=false;p.y=GROUND-60;S.geyser={x:p.x,t:.5,hit:n
 /* ---------- update ---------- */
 function update(dt){
   const p=S.p,f=G.form,sp=280;
-  S.atkCd-=dt;p.hurt-=dt;S.warpFx-=dt;for(const k in S.cd)S.cd[k]=Math.max(0,S.cd[k]-dt);
+  S.atkCd-=dt;S.bigCd=(S.bigCd||0)-dt;p.hurt-=dt;S.warpFx-=dt;for(const k in S.cd)S.cd[k]=Math.max(0,S.cd[k]-dt);
   // move
   let mx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),my=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
   if(mx||my)S.tgt=null;else if(S.tgt){const dx=S.tgt[0]-p.x,dy=S.tgt[1]-p.y,d=Math.hypot(dx,dy);if(d<6)S.tgt=null;else{mx=dx/d;my=dy/d}}
@@ -270,7 +285,7 @@ function update(dt){
   // form 2 charge
   if(S.charge>=0){S.charge+=dt;if(S.charge>=1.25){S.charge=-1;fireRainbow()}}
   // form 3 saws out
-  if(f===3&&S.weapon==='saw'&&!p.ug){S.sawTick-=dt;if(S.sawTick<=0){S.sawTick=.3;for(const sd of[-1,1])hitArea(p.x+sd*100,p.y-26,26,dmg())}}
+  if((f===3&&S.weapon==='saw'||f===5)&&!p.ug){S.sawTick-=dt;if(S.sawTick<=0){S.sawTick=.3;for(const sd of[-1,1])hitArea(p.x+sd*100,p.y-26,26,dmg())}}
   if(S.geyser){S.geyser.t-=dt;for(const e of foes())if(!S.geyser.hit.has(e)&&Math.abs(e.x-S.geyser.x)<60+rad(e)*.6){S.geyser.hit.add(e);hurtFoe(e,dmg()*5)}if(S.geyser.t<=0)S.geyser=null}
   if(S.slam>0)S.slam-=dt;
   // curls
@@ -317,24 +332,25 @@ function update(dt){
 function gameOver(){paused=true;hold=false;showMsg('Oh no! The stars got you.','You keep your damage, curls and forms. Try this wave again!','Try again',()=>{hide('ovMsg');startWave('You can do it!')})}
 
 /* ---------- math ---------- */
-function tier(){return Math.min(5,{6:0,7:1,8:3}[G.age]+Math.floor(G.bosses/2))}
+function tier(){return Math.min(5,{6:0,7:1,8:2}[G.age]+Math.floor(G.bosses/2))}
 function genProblem(){
-  let a,b,op,ans,txt=null;const T=tier();
-  if(T===0){if(Math.random()<.6){a=ri(1,8);b=ri(1,10-a);op='+';ans=a+b}else{a=ri(3,10);b=ri(1,a-1);op='−';ans=a-b}}
-  else if(T===1){if(Math.random()<.55){a=ri(3,12);b=ri(2,20-a);op='+';ans=a+b}else{a=ri(8,20);b=ri(1,a-2);op='−';ans=a-b}}
-  else if(T===2){const k=Math.random();if(k<.35){a=ri(1,8)*10;b=ri(1,10-a/10)*10;op='+';ans=a+b}else if(k<.7){a=ri(21,89);b=ri(1,9);op='+';ans=a+b}else{a=ri(12,30);b=ri(3,a-2);op='−';ans=a-b}}
-  else if(T===3){const k=Math.random();if(k<.35){a=ri(11,60);b=ri(1,3)*10+ri(0,9-a%10);op='+';ans=a+b}else if(k<.65){a=ri(25,60);b=ri(2,9);op='−';ans=a-b}else{a=[2,5,10][ri(0,2)];b=ri(1,10);op='×';ans=a*b}}
-  else if(T===4){const k=Math.random();if(k<.35){a=ri(15,59);b=ri(15,99-a);op='+';ans=a+b}else if(k<.65){a=ri(40,99);b=ri(11,a-5);op='−';ans=a-b}else{a=[2,3,4,5,10][ri(0,4)];b=ri(1,10);op='×';ans=a*b}}
-  else{const k=Math.random();if(k<.25){a=ri(3,12);b=ri(3,12);const cc=ri(2,9);op='+';ans=a+b+cc;txt=`${a} + ${b} + ${cc} = ?`}else if(k<.5){a=ri(2,10);b=ri(2,10);op='×';ans=a*b}else if(k<.75){a=ri(50,100);b=ri(15,a-5);op='−';ans=a-b}else{const x=ri(4,15),y=ri(4,15);ans=x;txt=`? + ${y} = ${x+y}`;a=x;b=y;op='+'}}
-  const set=new Set([ans]),ds=T>=2?[1,-1,10,-10,2,-2,5]:[1,-1,2,-2,3,-3];
-  while(set.size<4){const v=ans+ds[ri(0,ds.length-1)];if(v>=0)set.add(v)}
-  return{a,b,op,ans,ch:[...set].sort(()=>Math.random()-.5),txt:txt||`${a} ${op} ${b} = ?`,dots:T===0};
+  // multiplication from the start: groups with dots, then times tables, missing numbers, sharing, bigger numbers
+  let a,b,ans,txt,groups=false;const T=tier(),k=Math.random(),pick=arr=>arr[ri(0,arr.length-1)];
+  if(T===0){a=ri(2,5);b=pick([2,3,4,5]);ans=a*b;groups=true;txt=k<.5?`${a} groups of ${b} = ?`:`${a} × ${b} = ?`}
+  else if(T===1){a=ri(2,6);b=pick([2,3,4,5,10]);ans=a*b;groups=a*b<=30;txt=`${a} × ${b} = ?`}
+  else if(T===2){if(k<.75){a=ri(2,10);b=pick([2,3,4,5,6,10]);ans=a*b;txt=`${a} × ${b} = ?`}else{b=pick([2,3,4,5]);a=ri(2,6);ans=a;groups=a*b<=30;txt=`? × ${b} = ${a*b}`}}
+  else if(T===3){if(k<.5){a=ri(2,10);b=ri(2,10);ans=a*b;txt=`${a} × ${b} = ?`}else if(k<.75){b=ri(2,9);a=ri(2,10);ans=a;txt=`? × ${b} = ${a*b}`}else{b=ri(2,5);a=ri(2,8);ans=a;txt=`${a*b} ÷ ${b} = ?`}}
+  else if(T===4){if(k<.4){a=ri(11,25);b=ri(2,5);ans=a*b;txt=`${a} × ${b} = ?`}else if(k<.7){b=ri(2,10);a=ri(2,10);ans=a;txt=`${a*b} ÷ ${b} = ?`}else{a=ri(3,10);b=ri(3,10);ans=a*b;txt=`${a} × ${b} = ?`}}
+  else{if(k<.35){a=ri(12,49);b=ri(3,9);ans=a*b;txt=`${a} × ${b} = ?`}else if(k<.65){a=ri(2,9);b=ri(2,9);const cc=ri(2,9);ans=a*b+cc;txt=`${a} × ${b} + ${cc} = ?`}else{b=ri(3,12);a=ri(3,12);ans=a;txt=`${a*b} ÷ ${b} = ?`}}
+  const set=new Set([ans]),ds=[b,-b,a,-a,1,-1,2,-2,10];
+  while(set.size<4){const v=ans+ds[ri(0,ds.length-1)];if(v>0)set.add(v)}
+  return{a,b,ans,ch:[...set].sort(()=>Math.random()-.5),txt,groups};
 }
 function openMath(){
   if(paused||!S)return;hold=false;prob=genProblem();
   const left=10-G.solved%10;$('mSub').textContent='Solve it for +1 damage.'+(curls()<4?` ${left} more for the ${CURLS[curls()][0]} curl!`:'');
   $('mQ').textContent=prob.txt;
-  let dots='';if(prob.dots){const dd=n=>'<i></i>'.repeat(n);dots=prob.op==='+'?`<span>${dd(prob.a)}</span><span>${dd(prob.b)}</span>`:`<span>${dd(prob.a-prob.b)}${'<i class="x"></i>'.repeat(prob.b)}</span>`}
+  let dots='';if(prob.groups)dots=`<span>${'<i></i>'.repeat(prob.b)}</span>`.repeat(prob.a);
   $('mDots').innerHTML=dots;$('mChoices').innerHTML=prob.ch.map(v=>`<button data-v="${v}">${v}</button>`).join('');$('mFb').textContent='';
   paused=true;show('ovMath');const first=$('mChoices').querySelector('button');if(first)first.focus({preventScroll:true});
 }
@@ -427,9 +443,22 @@ function form4(){
   c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.arc(0,-27,6,.3,2.8);c.stroke();
   const oy=-66+Math.sin(t*3)*4;c.save();c.shadowColor='#fff';c.shadowBlur=14;['#ef3b4a','#ff8a2a','#f5d84a','#3cc46a','#3fb2ea','#a35be0'].forEach((col,i)=>circ(0,oy,13-i*2,col,null));c.restore();
 }
+function form5(){
+  // pure energy: grey, pink and blue loops orbiting a rainbow core, with four colored beams
+  const orbit=(rx,ry,rot,col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.ellipse(0,0,rx,ry,rot,0,7);c.stroke()};
+  for(let i=0;i<4;i++)orbit(46+i*10,92-i*6,t*.6+i*.8,'rgba(200,200,215,.55)',1.5);
+  for(let i=0;i<3;i++)orbit(88-i*8,40+i*8,-t*.8+i*1.1,'rgba(255,140,210,.75)',2);
+  c.strokeStyle='#2f6be0';c.lineWidth=3;
+  for(let i=0;i<3;i++){c.save();c.rotate(t*.5+i*2.09);c.beginPath();for(let a=0;a<=6.3;a+=.1){const r=78+Math.sin(a*2+t*2)*16;c.lineTo(Math.cos(a)*r*1.25,Math.sin(a)*r*.72)}c.stroke();
+    c.beginPath();c.moveTo(96,-6);c.lineTo(112,-20);c.lineTo(104,4);c.stroke();c.restore()}
+  c.save();c.shadowBlur=12;
+  [['#ef6a3a',Math.PI/2],['#ef3b5a',Math.PI*.25],['#f5a83a',-Math.PI*.22],['#2fae6a',0]].forEach(([col,a])=>{const r=104+Math.sin(t*6+a)*6;c.shadowColor=col;c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.moveTo(Math.cos(a)*-r,Math.sin(a)*-r);c.lineTo(Math.cos(a)*r,Math.sin(a)*r);c.stroke();circ(Math.cos(a)*r,Math.sin(a)*r,3.5,col,null);circ(-Math.cos(a)*r,-Math.sin(a)*r,3.5,col,null)});
+  c.shadowColor='#fff';c.shadowBlur=24+Math.sin(t*8)*8;
+  [['#ef3b4a',22],['#ff8a2a',18.5],['#2fae6a',15],['#1d3fb8',11.5],['#ff9ad5',8]].forEach(([col,r])=>circ(0,0,r,col,null));circ(0,0,4.5,'#fff',null);c.restore();
+}
 function drawHero(x,y,s,form,o={}){
   c.save();c.translate(x,y);c.scale(s,s);c.globalAlpha=o.alpha??1;c.lineJoin='round';c.lineCap='round';
-  if(form===1)form1();else if(form===2)form2(o.charge??-1);else if(form===3)form3(o.weapon||'saw',o.slam||0);else form4();
+  if(form===1)form1();else if(form===2)form2(o.charge??-1);else if(form===3)form3(o.weapon||'saw',o.slam||0);else if(form===5)form5();else form4();
   c.restore();
 }
 function drawStarFoe(s){
@@ -508,9 +537,10 @@ const PADS={
   1:[['atk','attack','Gem darts','Space · hold'],['math','math','Math power','M · +1 damage']],
   2:[['atk','attack','Rainbow blast','Space · charge'],['math','math','Math power','M · +1 damage']],
   3:[['atk','attack','Attack','Space · hold'],['','saw','Saws','Z'],['','hammer','Hammers','X'],['','diamond','Diamonds','C'],['b','dig','Dig down','↓'],['o','up','Pop up!','↑'],['math','math','Math power','M · +1 damage']],
+  5:[['atk','attack','EVERYTHING!','Space · hold'],['math','math','Math power','M · +1 damage']],
   4:[['atk','attack','Lightning hands','Space'],['o','orb','Rainbow ball','O'],['p','leg','Leg saws','S'],['p','reload','Star reload','R'],['math','heal','Heal','H'],['b','warp','Warp','W'],['math','math','Math power','M · +1 damage']]
 };
-const KEYTXT={1:'Move with the arrow keys or tap where to go. Hold Space to throw gem darts. M for math. 1-4 switch forms.',2:'Move with the arrow keys or tap. Space charges the rainbow eye: purple, blue, green, yellow, orange, red, then BOOM. M for math.',
+const KEYTXT={5:'Move with the arrows or tap. Hold Space and Too Powerful fires every attack from all four forms at once. M for math.',1:'Move with the arrow keys or tap where to go. Hold Space to throw gem darts. M for math. 1-5 switch forms.',2:'Move with the arrow keys or tap. Space charges the rainbow eye: purple, blue, green, yellow, orange, red, then BOOM. M for math.',
   3:'Move with the arrows or tap. Space attacks. Z saws, X hammers, C diamonds. Down arrow digs underground, up arrow pops up with a geyser. M for math.',4:'Move with the arrows or tap. Space lightning, O rainbow ball, S leg saws, H heal, W warp, R star reload. M for math.'};
 function buildPad(){
   const f=G.form;$('pad').innerHTML=PADS[f].map(([cl,k,l,s])=>`<button class="${cl}${f===3&&k===S.weapon?' sel':''}" data-k="${k}">${l}<small data-s="${k}">${s}</small></button>`).join('');
@@ -550,7 +580,7 @@ addEventListener('keydown',e=>{
   const k=e.key.length===1?e.key.toLowerCase():e.key;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k)&&S&&!paused)e.preventDefault();
   if(e.repeat){keys[k]=true;return}keys[k]=true;if(!S||paused)return;
-  if(k===' ')attack();else if(k==='m')openMath();else if('1234'.includes(k))setForm(+k);
+  if(k===' ')attack();else if(k==='m')openMath();else if('12345'.includes(k))setForm(+k);
   else if(G.form===3){if(k==='z')special('saw');else if(k==='x')special('hammer');else if(k==='c')special('diamond');else if(k==='ArrowDown')special('dig');else if(k==='ArrowUp')special('up')}
   else if(G.form===4){const m={o:'orb',s:'leg',h:'heal',w:'warp',r:'reload'};if(m[k])special(m[k])}
 });
@@ -558,7 +588,7 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;hold=false});
 
 if(COVER){
-  // 16:9 card art: all four forms, a star boss and the title
+  // 16:9 card art: all five forms, a star boss and the title
   document.body.innerHTML='';document.body.style.margin='0';const cc=document.createElement('canvas');cc.width=1600;cc.height=900;cc.id='cover';document.body.appendChild(cc);
   const ctx=cc.getContext('2d');t=1.3;
   const draw2=()=>{
@@ -566,7 +596,7 @@ if(COVER){
     // reuse the main context functions by swapping the context
     swap(k);background();drawBossShape(480,150,.95,1,false,3);
     S={legSaws:[]};drawHero(150,330,1.05,1);drawHero(380,360,.95,2,{charge:1.1});drawHero(610,340,1.1,3,{weapon:'saw'});drawHero(830,330,1.15,4);
-    for(let i=0;i<4;i++)curlDraw(70+i*30,150+i*22,CURLS[i][1],i);
+    drawHero(150,150,.75,5);
     k.font='400 92px "Lilita One",sans-serif';k.textAlign='center';k.lineJoin='round';k.lineWidth=12;k.strokeStyle='#b8327a';k.strokeText('STAR SMASHER',480,528);k.fillStyle='#f5d84a';k.fillText('STAR SMASHER',480,528);
     ctx.drawImage(cvs,0,30,960,540,0,0,1600,900);document.title='cover-ready';
   };
