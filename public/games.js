@@ -56,8 +56,8 @@ window.LEO_GAMES = [
     title: "Star Smasher",
     href: "/games/star-smasher/",
     cover: "/games/star-smasher/cover.jpg",
-    blurb: "Smash evil stars in space! Every 7 stars connect into a 1,000-health Star Boss. Do multiplication for more damage and curl helpers, and beat bosses to transform through Leo's five forms, all the way to Too Powerful.",
-    tags: ["Math", "Space", "Bosses", "5 forms"],
+    blurb: "Smash evil stars in space! Every 7 stars connect into a 1,000-health Star Boss. Do multiplication for more damage and curl helpers, and beat bosses to transform through Leo's six forms, all the way to Core Powerful.",
+    tags: ["Math", "Space", "Bosses", "6 forms"],
     added: "2026-12-04",
     accent: "#ff5fae"
   }
