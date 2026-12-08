@@ -60,5 +60,15 @@ window.LEO_GAMES = [
     tags: ["Math", "Space", "Bosses", "6 forms"],
     added: "2026-12-04",
     accent: "#ff5fae"
+  },
+  {
+    slug: "star-smasher-2",
+    title: "Star Smasher 2.0",
+    href: "/games/star-smasher-2/",
+    cover: "/games/star-smasher-2/cover.jpg",
+    blurb: "Rainbow Ruckus blocks crumbling shooting-star rocks with his rainbow shield. Dodge black holes, collect pets in space helmets, and fly to seven planets. Math pops up on its own and gives you power!",
+    tags: ["Math", "Space", "Pets", "7 planets"],
+    added: "2026-12-07",
+    accent: "#3fb2ea"
   }
 ];

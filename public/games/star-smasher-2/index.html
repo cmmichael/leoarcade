@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Star Smasher 2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* VOICE: loud, happy, a kid's sequel
+   IDEA: Rainbow Ruckus holds up his rainbow like an umbrella against a crumbling shooting star
+   COLOUR and TYPE: night-sky indigo, crayon yellow hero, full rainbow; Lilita One + Nunito */
+:root{color-scheme:dark;--bg:#120c2c;--deep:#0b0720;--ink:#f6f1e3;--mute:#bdb4dc;--yel:#f5d84a;--card:#22184a;--line:#5f47c4;--red:#ef4836;--grn:#7fe0a0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,12px)}
+header{padding:22px 0 10px}
+.homelink{display:inline-block;color:var(--mute);font-weight:800;text-decoration:none;margin-bottom:8px;padding:6px 0}.homelink:hover{color:var(--yel)}
+header h1{font-size:clamp(34px,6vw,52px);background:linear-gradient(90deg,#ef3b4a,#ff8a2a,#f5d84a,#3cc46a,#3fb2ea,#a35be0,#ff7ac8);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:4px 0 0;color:var(--mute)}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 14px;background:var(--deep);border-radius:16px 16px 0 0;border:3px solid var(--line);border-bottom:0;font-weight:800;font-size:15px}
+.hud span{white-space:nowrap}
+.pbtn{min-height:36px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;padding:0 10px}
+.plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.plist button{min-height:96px;border-radius:14px;border:3px solid var(--line);background:#1a1240;color:var(--ink);font:800 15px/1.2 Nunito,sans-serif;cursor:pointer;padding:8px;display:grid;justify-items:center;gap:6px}.plist button i{width:40px;height:40px;border-radius:50%;display:block;box-shadow:inset -8px -6px 0 rgba(0,0,0,.25)}.plist button.on{border-color:var(--yel)}.plist button:disabled{opacity:.45;cursor:default}.plist small{font-weight:700;color:var(--mute)}
+.petrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.num{color:var(--yel)}.hearts{color:var(--red);font-size:20px;letter-spacing:2px}
+.bar{display:inline-block;vertical-align:middle;width:90px;height:12px;border-radius:99px;background:#33285e;overflow:hidden}.bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#ef3b4a,#f5d84a,#3cc46a,#3fb2ea,#a35be0)}
+.frame{position:relative;aspect-ratio:960/600;border:3px solid var(--line);border-top:0;border-bottom:0;background:#000;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#gPet{position:static;width:160px;height:110px;cursor:default}
+.math{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:12px;align-items:center;padding:12px 14px;background:#1a1240;border:3px solid var(--line);border-top:0;border-bottom:0}
+.mq{text-align:center}.mq small{display:block;color:var(--mute);font-weight:800;font-size:14px}
+.mq b{display:block;font:400 clamp(30px,5vw,46px)/1.1 "Lilita One",sans-serif;color:#fff}
+.mq em{display:block;font-style:normal;font-weight:800;color:var(--yel);min-height:1.4em;font-size:15px}
+.dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:4px}.dots span{display:flex;gap:3px;padding:4px;border:2px dashed var(--line);border-radius:10px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--yel)}
+.ans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ans button{position:relative;min-height:70px;border:0;border-radius:14px;background:#fff;color:#1c1240;font:400 30px "Lilita One",sans-serif;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35);touch-action:manipulation}
+.ans button kbd{position:absolute;top:4px;left:8px;font:800 12px Nunito,sans-serif;opacity:.55}
+.ans button.wrong{background:#665d8c;color:#cfc8e6}.ans button.right{background:var(--grn)}
+.ans button:disabled{cursor:default}
+.pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:var(--deep);border:3px solid var(--line);border-top:0;border-radius:0 0 16px 16px}
+.pad button{min-height:56px;border:0;border-radius:14px;font:800 17px/1.1 Nunito,sans-serif;color:#1c1240;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.35);background:var(--yel);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.pad button small{display:block;font-weight:700;font-size:13px;opacity:.75}
+.pad #bBlast{background:linear-gradient(90deg,#ff9a9a,#ffe08a,#9ef0b5,#9fd8ff,#d6b0ff)}
+.pad button:disabled{filter:grayscale(1);opacity:.5}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.keys{color:var(--mute);font-size:14px;margin:10px 2px 0}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(11,7,32,.88);padding:16px;overflow:auto;z-index:5}.ov.show{display:grid}
+.card{background:var(--card);border:3px solid var(--yel);border-radius:20px;padding:20px 22px;max-width:600px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.35)}
+.card h2{font-size:clamp(28px,4vw,40px);color:var(--yel)}.card p{margin:8px 0}
+.ages{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.ages button,.big,.ghost{min-height:48px;padding:0 18px;border-radius:12px;border:3px solid var(--line);background:transparent;color:var(--ink);font:800 16px Nunito,sans-serif;cursor:pointer}
+.ages button.sel{background:var(--line);color:#fff}
+.big{background:var(--yel);border-color:var(--yel);color:#1c1240;font-size:20px;min-height:56px;padding:0 30px;margin-top:6px}
+.ghost{color:var(--yel);border-color:var(--yel);margin-top:6px}
+.about{padding:36px 0 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px;align-items:start}
+.about h2{font-size:30px;color:var(--yel);margin-bottom:10px}
+.about img{width:100%;border-radius:14px;border:3px solid var(--yel);display:block}
+.about figcaption{color:var(--mute);font-size:14px;margin-top:6px}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:10px}.rules li{background:var(--card);border-radius:14px;padding:12px 14px}.rules b{color:var(--yel)}
+@media(max-width:700px){.math{grid-template-columns:1fr}.ans{grid-template-columns:repeat(2,minmax(0,1fr))}.about{grid-template-columns:1fr}.hud{font-size:13px}.bar{width:60px}}
+@media(max-width:600px){.ov{position:fixed;z-index:50}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="homelink" href="/">&larr; Leo&rsquo;s Arcade</a>
+  <h1>Star Smasher 2.0</h1>
+  <p>Starring Rainbow Ruckus. A shooting star is crumbling, and the rocks are falling on him!</p>
+</header>
+
+<div class="hud" aria-live="polite">
+  <span><button class="pbtn" id="bPlanets" title="Fly to another planet">&#129680; <span id="hPlanet">Moon Base</span> &#9662;</button></span>
+  <span class="hearts" id="hHearts" aria-label="hearts"></span>
+  <span>Power <span class="num" id="hPow">5</span></span>
+  <span>Rainbow shield <span class="bar"><b id="hShield"></b></span></span>
+  <span>Rainbow Blast <span class="bar"><b id="hBlast"></b></span></span>
+  <span>Rocks <span class="num" id="hRocks">0/25</span></span>
+  <span>Pets <span class="num" id="hPets">1/7</span></span>
+</div>
+<div class="frame">
+  <canvas id="cv" width="960" height="600" aria-label="Game area"></canvas>
+  <div class="ov show" id="ovTitle">
+    <div class="card">
+      <h2>Star Smasher 2.0</h2>
+      <p>A shooting star is falling apart, and rocks are crashing down on <b>Rainbow Ruckus</b>! Block them with his rainbow, smash them with diamonds, and watch out for black holes. Clear planets to collect pets in space helmets.</p>
+      <p>Math problems pop up under the game all by themselves. Every right answer gives Ruckus more power. No need to stop playing!</p>
+      <p style="font-weight:800;margin-top:12px">Pick the math level</p>
+      <div class="ages" id="ages"><button data-a="6">Age 6</button><button data-a="7" class="sel">Age 7</button><button data-a="8">Age 8</button></div>
+      <button class="big" id="bStart">Start a new game</button><br>
+      <button class="ghost" id="bCont" style="display:none"></button>
+    </div>
+  </div>
+  <div class="ov" id="ovPlanets">
+    <div class="card" style="max-width:720px">
+      <h2>Fly to a planet</h2>
+      <p>Clear a planet by smashing its rocks. Each planet you clear opens the next one and brings a new pet friend.</p>
+      <div class="plist" id="pList"></div>
+      <button class="ghost" id="pClose">Back to the game</button>
+    </div>
+  </div>
+  <div class="ov" id="ovMsg">
+    <div class="card"><h2 id="gT"></h2><p id="gP"></p><canvas id="gPet" width="160" height="110" style="display:none;margin:0 auto"></canvas><button class="big" id="gB"></button></div>
+  </div>
+</div>
+<div class="math" aria-live="polite">
+  <div class="mq"><small>Math power: answer for +1 power</small><b id="mQ">&nbsp;</b><div class="dots" id="mDots"></div><em id="mFb"></em></div>
+  <div class="ans" id="mAns"></div>
+</div>
+<div class="pad">
+  <button id="bFire">Fire diamonds<small>Space · hold</small></button>
+  <button id="bBlast" disabled>Rainbow Blast<small>B · 4 right answers fill it</small></button>
+</div>
+<p class="keys">Fly with the arrow keys, or tap where Ruckus should go. Hold Space to fire. Answer math with the 1, 2, 3, 4 keys or by tapping. B for Rainbow Blast. P to pick a planet.</p>
+
+<section class="about">
+  <figure style="margin:0"><img src="rainbow-ruckus.jpg" alt="Leo's drawing of Rainbow Ruckus: a yellow hero with bat wings, arms made of circles holding colored diamonds, a big rainbow stretched between his hands with clouds at each end, and a red diamond hanging from strings in the middle" loading="lazy"><figcaption>Rainbow Ruckus, drawn by Leo.</figcaption></figure>
+  <div>
+    <h2>How to play</h2>
+    <ul class="rules">
+      <li><b>Smash the rocks.</b> A shooting star zooms across space, crumbling into rocks that fall on Ruckus. Hold Space to fire diamonds. They aim at the closest rock by themselves. Big rocks break into little ones.</li>
+      <li><b>The rainbow is a shield.</b> Rocks that hit the rainbow over his head bounce off and break. Each block uses one rainbow stripe, and stripes grow back. With no stripes left, rocks can hit him, and rocks can sneak in from the sides too!</li>
+      <li><b>Black holes!</b> From Mars Dust on, black holes open up and try to suck Ruckus in. Don't touch the middle. Shoot a black hole enough and it collapses.</li>
+      <li><b>Math gives power.</b> Problems show up under the game on their own. Every right answer adds +1 power and gives back a rainbow stripe. Use keys 1 to 4 so you never stop flying.</li>
+      <li><b>Rainbow Blast.</b> Four right answers fill it. Press B and a giant rainbow wave smashes every rock and black hole.</li>
+      <li><b>Planets and pets.</b> Smash enough rocks to clear a planet. Clearing one opens the next planet and a new pet joins you in its own space helmet. Pets fly with Ruckus and shoot at rocks too. Tap the planet name at the top to fly to any planet you've opened.</li>
+      <li><b>Hearts.</b> If you lose all five, you try the planet again and keep your power and pets. The game saves on this device.</li>
+    </ul>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const cv=document.getElementById('cv');let c=cv.getContext('2d');const W=960,H=600;
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),dist=(a,b,x,y)=>Math.hypot(a-x,b-y);
+const RB=['#ef3b4a','#ff8a2a','#f5d84a','#3cc46a','#3fb2ea','#a35be0','#ff7ac8'],BANDS=7,MAXHP=5,BASE=5;
+const PLANETS=[
+  {name:'Moon Base',sky:['#070418','#2b1660'],gr:['#a7a3b6','#6f6a80'],goal:25,rate:1.15,bh:0},
+  {name:'Mars Dust',sky:['#14050a','#5a1e1e'],gr:['#d0613f','#8a3322'],goal:30,rate:1.02,bh:15},
+  {name:'Ice World',sky:['#031026','#1c4f7a'],gr:['#dff2fb','#8fc3dd'],goal:35,rate:.92,bh:13},
+  {name:'Candy Planet',sky:['#22092a','#7a2a6a'],gr:['#ffb3e0','#f26bb3'],goal:40,rate:.82,bh:12},
+  {name:'Jungle Planet',sky:['#02140c','#1b5a3a'],gr:['#5cc160','#2e7d32'],goal:45,rate:.74,bh:11},
+  {name:'Lava Planet',sky:['#160400','#6a1a00'],gr:['#ff7a33','#8a2a00'],goal:50,rate:.66,bh:10},
+  {name:'Rainbow Planet',sky:['#0b0730','#3a1a7a'],gr:['rb','rb'],goal:60,rate:.58,bh:9}];
+const PETS=['Puppy','Kitty','Bunny','Hamster','Goldfish','Turtle','Parrot'];
+const COVER=location.search.includes('cover');
+let age=7,G=null,S=null,paused=true,t=0,last=performance.now(),keys={},hold=false,prob=null,answered=false;
+const bg=Array.from({length:130},()=>[rnd(0,W),rnd(0,H-60),rnd(.6,2.2)]);
+function load(){try{return JSON.parse(localStorage.getItem('starSmasher2b')||'null')}catch(e){return null}}
+function save(){try{localStorage.setItem('starSmasher2b',JSON.stringify(G))}catch(e){}}
+const saved=load();
+const pow=()=>BASE+G.solved,PL=()=>PLANETS[G.planet];
+
+/* ---------- planet ---------- */
+function startPlanet(msg){
+  S={p:{x:480,y:450,hp:MAXHP,hurt:0},bands:BANDS,regen:0,blast:0,rocks:[],shots:[],parts:[],toasts:[],holes:[],tgt:null,atk:0,petCd:0,
+     star:{x:480,y:90,ph:rnd(0,6),drop:1.5,vx:1},holeCd:PL().bh?rnd(6,9):0,wave:null,done:false,smashed:0};
+  paused=false;last=performance.now();if(msg)toast(msg);nextProblem();
+}
+function toast(s,d=3){S.toasts.push({s,t:d});if(S.toasts.length>3)S.toasts.shift()}
+function burst(x,y,n,col,sp=200){for(let i=0;i<n;i++){const a=rnd(0,6.283),v=rnd(sp*.3,sp);S.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:rnd(.4,.9),col:col==='rb'?RB[ri(0,6)]:col})}}
+function pop(x,y,txt,col='#fff'){S.parts.push({x,y,vx:0,vy:-60,t:.8,txt:''+txt,col})}
+function makeRock(x,y,r,vx,vy){const n=9,pts=Array.from({length:n},(_,i)=>[i/n*6.283,r*rnd(.72,1.12)]);return{x,y,r,vx,vy,hp:Math.round(r*.9),max:Math.round(r*.9),pts,rot:rnd(0,6),spin:rnd(-3,3),flash:0}}
+function dropRock(){
+  const s=S.star,p=S.p,r=Math.random()<.35?rnd(22,30):rnd(12,20),sp=1+G.planet*.12;
+  const side=Math.random()<.25?(Math.random()<.5?-1:1):0,tx=side?p.x+side*170:p.x+rnd(-90,90);
+  S.rocks.push(makeRock(s.x,s.y+20,r,(tx-s.x)*.35*sp+(side?side*-90:0),rnd(40,90)*sp));burst(s.x,s.y+10,6,'#c7a27a',120);
+}
+function openHole(){const p=S.p;let x,y,k=0;do{x=rnd(140,W-140);y=rnd(170,H-170);k++}while(dist(x,y,p.x,p.y)<260&&k<20);
+  const hp=Math.round(pow()*10+G.planet*15);S.holes.push({x,y,r:0,R:rnd(34,46),hp,max:hp,life:rnd(11,14),flash:0,spin:0});toast('A black hole opened! Don\'t get sucked in!',2.4)}
+
+/* ---------- combat ---------- */
+function targets(){return S.rocks.filter(r=>r.hp>0).concat(S.holes.filter(h=>h.hp>0&&h.r>10))}
+function aim(x,y,max=1e9){let best=null,bd=max;for(const e of targets()){if(!e.R&&e.y>y+20)continue;const d=dist(x,y,e.x,e.y);if(d<bd){bd=d;best=e}}return best}
+function fire(){
+  if(paused||!S||S.atk>0)return;S.atk=.2;const p=S.p,ox=p.x,oy=p.y-64*SC,tg=aim(ox,oy);
+  for(const d of[-1,0,1]){const a=(tg?Math.atan2(tg.y-oy,tg.x-ox):-Math.PI/2)+d*.09;S.shots.push({x:ox,y:oy,vx:Math.cos(a)*640,vy:Math.sin(a)*640,col:RB[ri(0,6)],life:1.5,dmg:d?Math.ceil(pow()/2):pow()})}
+}
+function smashed(n){S.smashed+=n;G.rocks+=n;if(S.smashed>=PL().goal)planetDone()}
+function hitRock(r,n){
+  if(r.hp<=0)return;r.hp-=n;r.flash=.1;pop(r.x,r.y-r.r,n);
+  if(r.hp<=0){burst(r.x,r.y,16,'#c7a27a',200);burst(r.x,r.y,6,'#ff8a2a',140);
+    if(r.r>21&&!S.done)for(const sd of[-1,1])S.rocks.push(makeRock(r.x+sd*8,r.y,r.r*.5,r.vx+sd*90,r.vy-60));smashed(1)}
+}
+function hitHole(h,n){if(h.hp<=0)return;h.hp-=n;h.flash=.1;pop(h.x,h.y-h.R,n,'#c9a5ff');if(h.hp<=0){burst(h.x,h.y,50,'rb',320);toast('Black hole collapsed! +3 rocks',2);smashed(3)}}
+function hit(e,n){e.R?hitHole(e,n):hitRock(e,n)}
+function blast(){
+  if(paused||!S||S.blast<4)return;S.blast=0;const p=S.p;S.wave={r:20};
+  for(const r of S.rocks)if(r.hp>0)hitRock(r,9999);for(const h of S.holes)if(h.hp>0)hitHole(h,9999);burst(p.x,p.y-60,60,'rb',380);toast('RAINBOW BLAST!',1.6);
+}
+function planetDone(){
+  if(S.done)return;S.done=true;S.rocks.forEach(r=>{if(r.hp>0){r.hp=0;burst(r.x,r.y,8,'#c7a27a',150)}});S.holes=[];
+  const i=G.planet,first=G.unlocked===i+1&&i<PLANETS.length-1,allDone=i===PLANETS.length-1&&!G.won;
+  if(first){G.unlocked=i+2;G.pets=Math.max(G.pets,i+2)}if(allDone)G.won=true;save();
+  setTimeout(()=>{paused=true;hold=false;
+    if(first){const pet=PETS[i+1];msg(`${PL().name} cleared!`,`A new pet joined you: ${pet}! ${pet} will fly with Ruckus and shoot at rocks. Next stop: ${PLANETS[i+1].name}.`,`Fly to ${PLANETS[i+1].name}`,()=>{hide('ovMsg');G.planet=i+1;save();startPlanet('Welcome to '+PL().name+'!')},i+1)}
+    else if(allDone)msg('You cleared every planet!','Rainbow Ruckus and all seven pets saved the galaxy! Keep playing any planet to get even more power.','Play again',()=>{hide('ovMsg');startPlanet()})
+    else msg(`${PL().name} cleared again!`,'Great smashing! Play it again or pick another planet.','Play again',()=>{hide('ovMsg');startPlanet()});
+  },1000);
+}
+function hurt(){const p=S.p;if(p.hurt>0||S.done)return;p.hp--;p.hurt=1.3;burst(p.x,p.y,20,'#ef4836',200);
+  if(p.hp<=0){paused=true;hold=false;setTimeout(()=>msg('Ouch! Ruckus got knocked out.','You keep your power and pets. Try this planet again!','Try again',()=>{hide('ovMsg');startPlanet('You can do it!')}),300)}}
+
+/* ---------- update ---------- */
+const ARC_Y=-92,ARC_RX=100,ARC_RY=62,BW=6,SC=1.2;
+function shieldHit(r){
+  if(S.bands<=0)return false;const p=S.p,dx=(r.x-p.x)/SC,dy=(r.y-p.y)/SC-ARC_Y;if(dy>4)return false;
+  const outer=(58+BW*S.bands)/ARC_RX,d=Math.hypot(dx/ARC_RX,dy/ARC_RY),rr=r.r/SC/ARC_RX;return d<outer+rr&&d>.5-rr;
+}
+function petPos(i,n){const a=t*1.1+i/n*6.283;return[S.p.x+Math.cos(a)*170,S.p.y-10+Math.sin(a)*70]}
+function update(dt){
+  const p=S.p,s=S.star;p.hurt-=dt;S.atk-=dt;
+  let mx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),my=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(mx||my)S.tgt=null;else if(S.tgt){const dx=S.tgt[0]-p.x,dy=S.tgt[1]-p.y,d=Math.hypot(dx,dy);if(d<6)S.tgt=null;else{mx=dx/d;my=dy/d}}
+  const n=Math.hypot(mx,my)||1;let vx=mx/n*300,vy=my/n*300;
+  // black holes pull Ruckus in
+  for(const h of S.holes){if(h.hp<=0)continue;const dx=h.x-p.x,dy=h.y-p.y,d=Math.hypot(dx,dy)||1;if(d<420){const f=Math.min(230,26000/d)*(h.r/h.R);vx+=dx/d*f;vy+=dy/d*f}
+    if(d<h.r*.7+18&&p.hurt<=0){hurt();p.x-=dx/d*90;p.y-=dy/d*90}}
+  p.x=Math.max(110,Math.min(W-110,p.x+vx*dt));p.y=Math.max(280,Math.min(H-100,p.y+vy*dt));
+  if(hold||keys[' '])fire();
+  if(S.bands<BANDS){S.regen+=dt;if(S.regen>2.5){S.regen=0;S.bands++}}else S.regen=0;
+  s.ph+=dt;const px=s.x;s.x=480+Math.sin(s.ph*(.5+G.planet*.04))*380;s.y=88+Math.sin(s.ph*1.4)*24;s.vx=(s.x-px)/dt;
+  if(!S.done){s.drop-=dt;if(s.drop<=0){s.drop=PL().rate*rnd(.7,1.2);dropRock()}
+    if(PL().bh){S.holeCd-=dt;if(S.holeCd<=0&&S.holes.length<2){S.holeCd=PL().bh*rnd(.8,1.2);openHole()}}}
+  for(const h of S.holes){h.spin+=dt*3;h.flash-=dt;h.life-=dt;h.r+=((h.life>0&&h.hp>0?h.R:0)-h.r)*Math.min(1,dt*3)}
+  S.holes=S.holes.filter(h=>h.hp>0&&(h.life>0||h.r>2));
+  for(const r of S.rocks){if(r.hp<=0)continue;r.vy+=150*dt;
+    for(const h of S.holes){const dx=h.x-r.x,dy=h.y-r.y,d=Math.hypot(dx,dy)||1;if(d<300){r.vx+=dx/d*9000/d*dt;r.vy+=dy/d*9000/d*dt}if(d<h.r*.6){r.hp=0;burst(r.x,r.y,8,'#a35be0',100)}}
+    r.x+=r.vx*dt;r.y+=r.vy*dt;r.rot+=r.spin*dt;r.flash-=dt;if(r.hp<=0)continue;
+    if(shieldHit(r)){r.hp=0;S.bands--;S.regen=0;burst(r.x,r.y,18,'rb',220);burst(r.x,r.y,8,'#c7a27a',160);smashed(1);continue}
+    if(dist(r.x,r.y,p.x,p.y+10*SC)<r.r+30*SC){r.hp=0;burst(r.x,r.y,12,'#c7a27a',160);hurt();continue}
+    if(r.y>H-30)r.hp=0,burst(r.x,H-30,8,'#c7a27a',120);if(r.x<-60||r.x>W+60)r.hp=0}
+  S.rocks=S.rocks.filter(r=>r.hp>0);
+  // pets shoot
+  S.petCd-=dt;if(S.petCd<=0&&!S.done){S.petCd=1.1;for(let i=0;i<G.pets;i++){const[x,y]=petPos(i,G.pets),tg=aim(x,y,450);if(tg){const a=Math.atan2(tg.y-y,tg.x-x);S.shots.push({x,y,vx:Math.cos(a)*520,vy:Math.sin(a)*520,col:'#ff7ac8',life:1.2,dmg:Math.max(2,Math.ceil(pow()/2)),heart:1})}}}
+  for(const sh of S.shots){sh.x+=sh.vx*dt;sh.y+=sh.vy*dt;sh.life-=dt;
+    for(const e of targets())if(dist(sh.x,sh.y,e.x,e.y)<(e.R?e.r*.8:e.r)+6){hit(e,sh.dmg);sh.life=0;break}
+    if(sh.y<-20||sh.y>H||sh.x<-20||sh.x>W+20)sh.life=0}
+  S.shots=S.shots.filter(x=>x.life>0);
+  if(S.wave){S.wave.r+=dt*900;if(S.wave.r>1100)S.wave=null}
+  for(const q of S.parts){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.txt)q.vy+=200*dt;q.t-=dt}S.parts=S.parts.filter(q=>q.t>0);
+  for(const m of S.toasts)m.t-=dt;S.toasts=S.toasts.filter(m=>m.t>0);
+}
+
+/* ---------- math (always on screen, no pausing) ---------- */
+function tier(){return Math.min(5,{6:0,7:1,8:2}[G.age]+Math.floor(G.planet/2))}
+function genProblem(){
+  let a,b,ans,txt,groups=false;const T=tier(),k=Math.random(),pick=arr=>arr[ri(0,arr.length-1)];
+  if(T===0){a=ri(2,5);b=pick([2,3,4,5]);ans=a*b;groups=true;txt=k<.5?`${a} groups of ${b}`:`${a} × ${b}`}
+  else if(T===1){a=ri(2,6);b=pick([2,3,4,5,10]);ans=a*b;groups=a*b<=24;txt=`${a} × ${b}`}
+  else if(T===2){if(k<.75){a=ri(2,10);b=pick([2,3,4,5,6,10]);ans=a*b;txt=`${a} × ${b}`}else{b=pick([2,3,4,5]);a=ri(2,6);ans=a;txt=`? × ${b} = ${a*b}`}}
+  else if(T===3){if(k<.5){a=ri(2,10);b=ri(2,10);ans=a*b;txt=`${a} × ${b}`}else if(k<.75){b=ri(2,9);a=ri(2,10);ans=a;txt=`? × ${b} = ${a*b}`}else{b=ri(2,5);a=ri(2,8);ans=a;txt=`${a*b} ÷ ${b}`}}
+  else if(T===4){if(k<.4){a=ri(11,25);b=ri(2,5);ans=a*b;txt=`${a} × ${b}`}else if(k<.7){b=ri(2,10);a=ri(2,10);ans=a;txt=`${a*b} ÷ ${b}`}else{a=ri(3,10);b=ri(3,10);ans=a*b;txt=`${a} × ${b}`}}
+  else{if(k<.35){a=ri(12,49);b=ri(3,9);ans=a*b;txt=`${a} × ${b}`}else if(k<.65){a=ri(2,9);b=ri(2,9);const cc=ri(2,9);ans=a*b+cc;txt=`${a} × ${b} + ${cc}`}else{b=ri(3,12);a=ri(3,12);ans=a;txt=`${a*b} ÷ ${b}`}}
+  const set=new Set([ans]),ds=[b,-b,a,-a,1,-1,2,-2,10];while(set.size<4){const v=ans+ds[ri(0,ds.length-1)];if(v>0)set.add(v)}
+  return{a,b,ans,ch:[...set].sort(()=>Math.random()-.5),txt:txt.includes('=')?txt:txt+' = ?',groups};
+}
+function nextProblem(){
+  prob=genProblem();answered=false;$('mQ').textContent=prob.txt;$('mFb').textContent='';
+  $('mDots').innerHTML=prob.groups?`<span>${'<i></i>'.repeat(prob.b)}</span>`.repeat(prob.a):'';
+  $('mAns').innerHTML=prob.ch.map((v,i)=>`<button data-v="${v}"><kbd>${i+1}</kbd>${v}</button>`).join('');
+}
+function answer(btn){
+  if(!btn||btn.disabled||answered||!S||paused)return;
+  if(+btn.dataset.v===prob.ans){answered=true;btn.classList.add('right');[...$('mAns').children].forEach(x=>x.disabled=true);
+    G.solved++;save();S.bands=Math.min(BANDS,S.bands+1);const was=S.blast;S.blast=Math.min(4,S.blast+1);
+    $('mFb').textContent=['+1 power!','Yes! +1 power!','Correct! +1 power!'][ri(0,2)];burst(S.p.x,S.p.y-60,24,'#7fe0a0',180);
+    if(S.blast===4&&was<4)toast('Rainbow Blast is ready! Press B!',2.5);setTimeout(nextProblem,450);
+  }else{btn.classList.add('wrong');btn.disabled=true;$('mFb').textContent='Not quite, try another!'}
+}
+$('mAns').addEventListener('click',e=>answer(e.target.closest('button')));
+
+/* ---------- drawing ---------- */
+const INK='#4b3c8a',BODY='#f2d96a';
+function circ(x,y,r,fill,st=INK,lw=1.5){c.beginPath();c.arc(x,y,r,0,7);if(fill){c.fillStyle=fill;c.fill()}if(st){c.strokeStyle=st;c.lineWidth=lw;c.stroke()}}
+function starPath(x,y,r,rot,inner=.45){c.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*inner:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
+function gem(x,y,r,col,rot=0){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();c.moveTo(0,-r);c.lineTo(r*.65,0);c.lineTo(0,r);c.lineTo(-r*.65,0);c.closePath();c.fillStyle=col;c.fill();c.strokeStyle='rgba(40,30,60,.6)';c.lineWidth=1;c.stroke();c.restore()}
+function heart(x,y,r,col){c.fillStyle=col;c.beginPath();c.moveTo(x,y+r);c.bezierCurveTo(x-r*1.4,y,x-r*.7,y-r*1.1,x,y-r*.35);c.bezierCurveTo(x+r*.7,y-r*1.1,x+r*1.4,y,x,y+r);c.fill()}
+function cloud(x,y,col){c.fillStyle=col;for(const[dx,dy,r]of[[-10,4,11],[2,-4,13],[13,5,10],[0,9,11]]){c.beginPath();c.arc(x+dx,y+dy,r,0,7);c.fill()}}
+function ruckus(bands=BANDS,flap=0){
+  for(const sd of[-1,1]){c.save();c.scale(sd,1);c.translate(18,8);c.rotate(-.12+Math.sin(flap)*.18);
+    c.beginPath();c.moveTo(0,-6);c.quadraticCurveTo(50,-34,104,-24);c.lineTo(96,-8);c.quadraticCurveTo(86,6,76,-2);c.quadraticCurveTo(64,14,52,4);c.quadraticCurveTo(38,20,26,8);c.quadraticCurveTo(14,18,0,10);c.closePath();
+    c.fillStyle=BODY;c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.restore()}
+  for(const sd of[-1,1]){c.beginPath();c.moveTo(-sd*6,30);c.lineTo(sd*30,86);c.lineTo(sd*40,84);c.lineTo(sd*4,30);c.closePath();c.fillStyle=BODY;c.fill();c.strokeStyle=INK;c.lineWidth=1.5;c.stroke()}
+  for(let i=0;i<BANDS;i++){const rx=ARC_RX-i*BW,ry=ARC_RY-i*BW*.62,on=i>=BANDS-bands;c.strokeStyle=on?RB[i]:'rgba(255,255,255,.08)';c.lineWidth=BW+.6;c.beginPath();c.ellipse(0,ARC_Y,rx-BW/2,ry-BW/2,0,Math.PI,2*Math.PI);c.stroke()}
+  cloud(-ARC_RX+18,ARC_Y+6,'#e8423c');cloud(ARC_RX-18,ARC_Y+6,'#e48ad6');
+  ['#ff8a2a','#ef3b4a','#3fb2ea','#3cc46a','#f5d84a'].forEach((col,i)=>{const a=Math.PI+(i+1)/6*Math.PI;c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();c.moveTo(Math.cos(a)*(ARC_RX-BW*7),ARC_Y+Math.sin(a)*(ARC_RY-BW*4.4));c.lineTo(0,-72);c.stroke()});
+  gem(0,-60,13,'#ef3b4a');gem(0,-60,7,'#3cc46a');gem(0,-60,3.5,'#3fb2ea');
+  const arm=[[22,-26],[40,-34],[57,-46],[72,-62],[84,-80]],gc=[['#ef3b4a','#ff8a2a','#3fb2ea','#ef3b4a','#a35be0'],['#ef3b4a','#3cc46a','#ef3b4a','#a35be0','#ff8a2a']];
+  for(const sd of[-1,1])arm.forEach(([x,y],i)=>{circ(sd*x,y,11,BODY);gem(sd*x,y,6,gc[sd>0?1:0][i])});
+  circ(-10,6,11,BODY);circ(10,6,11,BODY);circ(0,22,12,BODY);circ(0,-8,12,BODY);
+  c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(-8,0);c.lineTo(8,16);c.moveTo(8,0);c.lineTo(-8,16);c.moveTo(0,-2);c.lineTo(0,18);c.stroke();
+  circ(0,-30,11,BODY);c.fillStyle='#2a2440';c.beginPath();c.arc(-4,-32,1.8,0,7);c.arc(4,-32,1.8,0,7);c.fill();c.beginPath();c.arc(0,-28,4.5,.3,2.8);c.stroke();
+  c.strokeStyle='#ff7ac8';c.lineWidth=2;c.beginPath();c.moveTo(-8,-41);c.lineTo(0,-50);c.lineTo(8,-41);c.stroke();
+}
+// each pet: a little animal in a glass space helmet, with a jetpack puff
+function petDraw(i,x,y,s=1){
+  c.save();c.translate(x,y);c.scale(s,s);const k=PETS[i],bob=Math.sin(t*4+i)*2;c.translate(0,bob);
+  c.fillStyle='rgba(255,170,60,.85)';c.beginPath();c.moveTo(-5,16);c.lineTo(0,26+Math.sin(t*20+i)*4);c.lineTo(5,16);c.fill();
+  c.fillStyle='#d8dcef';c.fillRect(-10,10,20,8);
+  const eyes=(y0=0,col='#2a2440')=>{c.fillStyle=col;c.beginPath();c.arc(-5,y0,2,0,7);c.arc(5,y0,2,0,7);c.fill()};
+  if(k==='Puppy'){c.fillStyle='#8a5a34';c.beginPath();c.ellipse(-12,-2,5,10,.3,0,7);c.ellipse(12,-2,5,10,-.3,0,7);c.fill();circ(0,0,12,'#c9915a',null);circ(0,5,5,'#f1d2b0',null);circ(0,3,2.2,'#2a2440',null);eyes(-3)}
+  else if(k==='Kitty'){c.fillStyle='#f29a3a';c.beginPath();c.moveTo(-12,-4);c.lineTo(-9,-16);c.lineTo(-3,-9);c.moveTo(12,-4);c.lineTo(9,-16);c.lineTo(3,-9);c.fill();circ(0,0,12,'#f29a3a',null);eyes(-2,'#2f7a3a');c.strokeStyle='#6a3a10';c.lineWidth=1;c.beginPath();c.moveTo(-4,4);c.lineTo(-13,2);c.moveTo(4,4);c.lineTo(13,2);c.stroke();circ(0,3,1.6,'#ff7ac8',null)}
+  else if(k==='Bunny'){c.fillStyle='#f6f2f8';c.beginPath();c.ellipse(-5,-16,3.5,9,-.15,0,7);c.ellipse(5,-16,3.5,9,.15,0,7);c.fill();circ(0,0,11,'#f6f2f8',null);eyes(-2);circ(0,3,1.8,'#ff7ac8',null)}
+  else if(k==='Hamster'){circ(-9,-8,4,'#e2a46a',null);circ(9,-8,4,'#e2a46a',null);circ(0,0,12,'#e8b27a',null);circ(-6,4,4,'#f8e2c8',null);circ(6,4,4,'#f8e2c8',null);eyes(-2);circ(0,2,1.5,'#c2546a',null)}
+  else if(k==='Goldfish'){c.fillStyle='rgba(120,200,255,.35)';c.beginPath();c.arc(0,0,17,0,7);c.fill();c.fillStyle='#ff8a2a';c.beginPath();c.ellipse(-2,0,10,7,0,0,7);c.fill();c.beginPath();c.moveTo(7,0);c.lineTo(14,-6);c.lineTo(14,6);c.fill();circ(-6,-1,1.8,'#2a2440',null)}
+  else if(k==='Turtle'){circ(0,4,11,'#3c9a4a',null);c.strokeStyle='#22662e';c.lineWidth=1;c.beginPath();c.arc(0,4,6,0,7);c.stroke();circ(0,-8,6,'#8fd16a',null);eyes(-9)}
+  else{c.fillStyle='#ef3b4a';c.beginPath();c.ellipse(0,1,10,12,0,0,7);c.fill();c.fillStyle='#3fb2ea';c.beginPath();c.ellipse(-8,4,4,8,.4,0,7);c.fill();c.fillStyle='#f5d84a';c.beginPath();c.moveTo(-3,0);c.lineTo(3,0);c.lineTo(0,6);c.fill();eyes(-4)}
+  // helmet
+  c.strokeStyle='rgba(220,240,255,.9)';c.lineWidth=2;c.fillStyle='rgba(180,220,255,.16)';c.beginPath();c.arc(0,0,19,0,7);c.fill();c.stroke();
+  c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=3;c.beginPath();c.arc(0,0,14,3.6,4.4);c.stroke();
+  c.restore();
+}
+function rockDraw(r){
+  c.save();c.translate(r.x,r.y);c.rotate(r.rot);c.beginPath();r.pts.forEach(([a,rr],i)=>i?c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):c.moveTo(Math.cos(a)*rr,Math.sin(a)*rr));c.closePath();
+  c.shadowColor='#ff7a2a';c.shadowBlur=10;c.fillStyle=r.flash>0?'#fff':'#8a7360';c.fill();c.shadowBlur=0;c.strokeStyle='#3b2c22';c.lineWidth=2;c.stroke();
+  c.strokeStyle='rgba(255,150,60,.8)';c.lineWidth=1.5;c.beginPath();c.moveTo(-r.r*.4,-r.r*.2);c.lineTo(0,r.r*.1);c.lineTo(r.r*.3,-r.r*.3);c.stroke();circ(r.r*.25,r.r*.3,r.r*.15,'#6e5a4a',null);c.restore();
+}
+function holeDraw(h){
+  if(h.r<1)return;c.save();c.translate(h.x,h.y);
+  for(let i=0;i<5;i++){c.save();c.rotate(h.spin*(1+i*.2)+i);c.strokeStyle=`rgba(${[180,140,255][0]},${120+i*20},255,${.5-i*.08})`;c.lineWidth=4;c.beginPath();c.ellipse(0,0,h.r*(1.9-i*.18),h.r*(.7-i*.05),0,0,4.5);c.stroke();c.restore()}
+  const g=c.createRadialGradient(0,0,h.r*.2,0,0,h.r*1.3);g.addColorStop(0,'#000');g.addColorStop(.6,'#000');g.addColorStop(.75,h.flash>0?'#fff':'#a35be0');g.addColorStop(1,'rgba(163,91,224,0)');c.fillStyle=g;c.beginPath();c.arc(0,0,h.r*1.3,0,7);c.fill();
+  c.restore();if(h.hp<h.max){c.fillStyle='#33285e';c.fillRect(h.x-30,h.y-h.r-22,60,6);c.fillStyle='#c9a5ff';c.fillRect(h.x-30,h.y-h.r-22,60*h.hp/h.max,6)}
+}
+function starDraw(s){
+  const dir=Math.sign(s.vx||1);
+  for(let i=14;i>0;i--){c.globalAlpha=.05+.04*(14-i)/14;c.fillStyle=RB[i%7];c.beginPath();c.arc(s.x-dir*i*16,s.y-Math.sin(s.ph*1.4-i*.12)*4,38-i*2,0,7);c.fill()}c.globalAlpha=1;
+  c.save();c.shadowColor='#ffe27a';c.shadowBlur=30;starPath(s.x,s.y,42,t*.8);c.fillStyle='#ffd23a';c.fill();c.restore();c.strokeStyle='#c78a00';c.lineWidth=2.5;c.stroke();
+  c.strokeStyle='#7a4a00';c.lineWidth=2;for(let i=0;i<4;i++){const a=i*1.7+.4;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(s.x+Math.cos(a)*30,s.y+Math.sin(a)*30);c.stroke()}
+  c.fillStyle='#2a1a40';c.beginPath();c.ellipse(s.x-9,s.y-4,3.5,6,0,0,7);c.ellipse(s.x+9,s.y-4,3.5,6,0,0,7);c.fill();c.strokeStyle='#2a1a40';c.lineWidth=3;c.beginPath();c.arc(s.x,s.y+14,6,3.5,5.9);c.stroke();
+}
+function background(pl){
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,pl.sky[0]);g.addColorStop(1,pl.sky[1]);c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(const[x,y,r]of bg){c.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.3+x));c.fillStyle='#fff';c.fillRect(x,y,r,r)}c.globalAlpha=1;
+  const gy=H-40;c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=40)c.lineTo(x,gy+Math.sin(x*.013+G_seed)*8);c.lineTo(W,H);c.closePath();
+  if(pl.gr[0]==='rb'){const gg=c.createLinearGradient(0,0,W,0);RB.forEach((col,i)=>gg.addColorStop(i/6,col));c.fillStyle=gg}else{const gg=c.createLinearGradient(0,gy,0,H);gg.addColorStop(0,pl.gr[0]);gg.addColorStop(1,pl.gr[1]);c.fillStyle=gg}c.fill();
+  c.fillStyle='rgba(0,0,0,.14)';for(const[x,r]of[[120,16],[360,9],[600,20],[820,12]]){c.beginPath();c.ellipse(x,H-16,r*1.6,r*.45,0,0,7);c.fill()}
+}
+let G_seed=0;
+function draw(){
+  const pl=G?PL():PLANETS[0];background(pl);
+  if(!S){c.save();c.translate(480,380);c.scale(1.7,1.7);ruckus(BANDS,t*6);c.restore();petDraw(0,250,300,1.6);petDraw(1,710,300,1.6);return}
+  const p=S.p;starDraw(S.star);S.holes.forEach(holeDraw);S.rocks.forEach(rockDraw);
+  if(S.wave){c.save();RB.forEach((col,i)=>{c.strokeStyle=col;c.globalAlpha=Math.max(0,1-S.wave.r/1100);c.lineWidth=14;c.beginPath();c.arc(p.x,p.y-60,Math.max(1,S.wave.r-i*14),0,7);c.stroke()});c.restore()}
+  for(let i=0;i<G.pets;i++){const[x,y]=petPos(i,G.pets);petDraw(i,x,y,1.45)}
+  c.save();c.translate(p.x,p.y);c.scale(SC,SC);c.globalAlpha=p.hurt>0&&Math.sin(t*30)>0?.45:1;ruckus(S.bands,t*9);c.restore();
+  for(const sh of S.shots)sh.heart?heart(sh.x,sh.y,6,sh.col):gem(sh.x,sh.y,8,sh.col,Math.atan2(sh.vy,sh.vx)+Math.PI/2);
+  for(const q of S.parts){c.globalAlpha=Math.min(1,q.t*2);if(q.txt){c.font='800 17px Nunito,sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#120c2c';c.strokeText(q.txt,q.x,q.y);c.fillStyle=q.col;c.fillText(q.txt,q.x,q.y)}else{c.fillStyle=q.col;c.fillRect(q.x-2,q.y-2,4,4)}}c.globalAlpha=1;
+  const goal=PL().goal,k=Math.min(1,S.smashed/goal);c.fillStyle='rgba(11,7,32,.8)';c.fillRect(250,12,460,34);c.fillStyle='#33285e';c.fillRect(260,30,440,10);c.fillStyle='#7fe0a0';c.fillRect(260,30,440*k,10);
+  c.fillStyle='#f5d84a';c.font='800 14px Nunito,sans-serif';c.textAlign='left';c.fillText(`${PL().name}: smash ${goal} rocks to clear it   ${Math.min(goal,S.smashed)} / ${goal}`,262,26);
+  c.font='800 20px Nunito,sans-serif';c.textAlign='center';
+  S.toasts.forEach((m,i)=>{const y=80+i*40,w=c.measureText(m.s).width+34;c.globalAlpha=Math.min(1,m.t*2);c.fillStyle='rgba(11,7,32,.85)';c.fillRect(W/2-w/2,y-22,w,34);c.fillStyle='#f6f1e3';c.fillText(m.s,W/2,y+2)});c.globalAlpha=1;
+}
+function hud(){
+  if(!S)return;const p=S.p;$('hPlanet').textContent=PL().name;$('hPow').textContent=pow();$('hRocks').textContent=Math.min(S.smashed,PL().goal)+'/'+PL().goal;$('hPets').textContent=G.pets+'/7';
+  $('hHearts').innerHTML='&#9829;'.repeat(Math.max(0,p.hp))+'<span style="color:#33285e">'+'&#9829;'.repeat(MAXHP-Math.max(0,p.hp))+'</span>';
+  $('hShield').style.width=S.bands/BANDS*100+'%';$('hBlast').style.width=S.blast/4*100+'%';
+  const bb=$('bBlast');bb.disabled=S.blast<4;bb.querySelector('small').textContent=S.blast<4?`B · ${4-S.blast} more right answer${4-S.blast>1?'s':''}`:'B · READY!';
+  [...$('mAns').children].forEach(b=>{if(!b.classList.contains('wrong')&&!answered)b.disabled=paused});
+}
+function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;if(!paused&&S)update(dt);draw();hud();requestAnimationFrame(loop)}
+function show(id){$(id).classList.add('show')}function hide(id){$(id).classList.remove('show')}
+function msg(h,p,b,fn,pet){$('gT').textContent=h;$('gP').textContent=p;$('gB').textContent=b;$('gB').onclick=fn;const pc=$('gPet');
+  if(pet!=null){pc.style.display='block';const old=c;c=pc.getContext('2d');c.clearRect(0,0,160,110);petDraw(pet,80,52,2.2);c=old}else pc.style.display='none';show('ovMsg');$('gB').focus({preventScroll:true})}
+function openPlanets(){if(!S||paused)return;hold=false;paused=true;
+  $('pList').innerHTML=PLANETS.map((pl,i)=>{const col=pl.gr[0]==='rb'?'conic-gradient(#ef3b4a,#f5d84a,#3cc46a,#3fb2ea,#a35be0,#ef3b4a)':pl.gr[0];const lock=i>=G.unlocked;
+    return `<button data-i="${i}" class="${i===G.planet?'on':''}" ${lock?'disabled':''}><i style="background:${col}"></i>${pl.name}<small>${lock?'Locked':(i<G.unlocked-1||G.won&&i===6?'Cleared':'Open')} · ${pl.goal} rocks${pl.bh?' · black holes':''}</small></button>`}).join('');show('ovPlanets')}
+$('bPlanets').addEventListener('click',openPlanets);
+$('pList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;G.planet=+b.dataset.i;save();hide('ovPlanets');G_seed=G.planet*1.7;startPlanet('Welcome to '+PL().name+'!')});
+$('pClose').addEventListener('click',()=>{hide('ovPlanets');paused=false;last=performance.now()});
+
+$('ages').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;age=+b.dataset.a;[...$('ages').children].forEach(x=>x.classList.toggle('sel',x===b))});
+$('bStart').addEventListener('click',()=>{G={age,solved:0,planet:0,unlocked:1,pets:1,rocks:0};save();hide('ovTitle');startPlanet('Puppy is here to help! Smash the falling rocks!')});
+$('bCont').addEventListener('click',()=>{G=saved;G.age=age;G_seed=G.planet*1.7;hide('ovTitle');startPlanet('Welcome back to '+PL().name+'!')});
+if(saved&&(saved.solved||saved.unlocked>1)){age=saved.age||7;[...$('ages').children].forEach(x=>x.classList.toggle('sel',+x.dataset.a===age));const b=$('bCont');b.style.display='inline-block';b.textContent=`Continue (${PLANETS[saved.planet].name}, power ${BASE+saved.solved})`}
+$('bFire').addEventListener('pointerdown',e=>{e.preventDefault();hold=true;fire()});
+addEventListener('pointerup',()=>hold=false);addEventListener('pointercancel',()=>hold=false);
+$('bBlast').addEventListener('click',blast);
+cv.addEventListener('pointerdown',e=>{if(paused||!S)return;const r=cv.getBoundingClientRect();S.tgt=[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]});
+addEventListener('keydown',e=>{
+  if(!S||paused)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();
+  keys[k]=true;if(e.repeat)return;
+  if(k===' ')fire();else if(k==='b')blast();else if(k==='p')openPlanets();else if('1234'.includes(k))answer($('mAns').children[+k-1]);
+});
+addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;hold=false});
+
+if(COVER){
+  document.body.innerHTML='';document.body.style.margin='0';const cc=document.createElement('canvas');cc.width=1600;cc.height=900;cc.id='cover';document.body.appendChild(cc);
+  const art=()=>{const off=document.createElement('canvas');off.width=W;off.height=H;c=off.getContext('2d');t=1.1;background(PLANETS[1]);
+    starDraw({x:740,y:120,vx:1,ph:.4});holeDraw({x:800,y:330,r:40,R:40,hp:1,max:1,spin:1,flash:0});
+    [[640,210,22],[560,250,14],[300,170,18],[860,220,12],[460,150,12]].forEach(([x,y,r])=>rockDraw(makeRock(x,y,r,0,0)));
+    c.save();c.translate(360,360);c.scale(1.45,1.45);ruckus(BANDS,.6);c.restore();petDraw(0,150,300,1.5);petDraw(1,575,330,1.5);petDraw(2,650,420,1.3);
+    c.font='400 82px "Lilita One",sans-serif';c.textAlign='center';c.lineJoin='round';c.lineWidth=12;c.strokeStyle='#120c2c';c.strokeText('STAR SMASHER 2.0',480,540);
+    const g=c.createLinearGradient(140,0,820,0);RB.forEach((col,i)=>g.addColorStop(i/6,col));c.fillStyle=g;c.fillText('STAR SMASHER 2.0',480,540);
+    cc.getContext('2d').drawImage(off,0,30,960,540,0,0,1600,900);document.title='cover-ready'};
+  document.fonts.load('400 82px "Lilita One"').then(art,art);
+}else requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
